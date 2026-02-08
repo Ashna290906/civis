@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Test Login - Civic Issue Tracker</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      margin: 0;
+      padding: 20px;
+      min-height: 100vh;
+    }
+    .login-container {
+      max-width: 450px;
+      margin: 100px auto;
+      background: white;
+      padding: 40px;
+      border-radius: 15px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      text-align: center;
+    }
+    .role-btn {
+      display: block;
+      width: 100%;
+      padding: 15px;
+      margin: 10px 0;
+      font-size: 16px;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .citizen-btn {
+      background: #4CAF50;
+      color: white;
+    }
+    .officer-btn {
+      background: #2196F3;
+      color: white;
+    }
+    .role-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+    .form-container {
+      display: none;
+      margin-top: 20px;
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border: 2px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .login-btn {
+      width: 100%;
+      padding: 15px;
+      background: #FF6B6B;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .back-btn {
+      width: 100%;
+      padding: 12px;
+      background: #6c757d;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <h1>🏛️ Civic Issue Tracker</h1>
+    <p style="color: #666; margin-bottom: 30px;">Please select your role to continue</p>
+    
+    <div id="roleSelection">
+      <button class="role-btn citizen-btn" onclick="showLoginForm('citizen')">
+        👤 Login as Citizen
+      </button>
+      <button class="role-btn officer-btn" onclick="showLoginForm('officer')">
+        🛠️ Login as Officer
+      </button>
+    </div>
+
+    <div id="loginForm" class="form-container">
+      <h3 id="roleTitle">Login</h3>
+      <form id="loginFormElement">
+        <input type="email" id="email" placeholder="Email Address" required>
+        <input type="password" id="password" placeholder="Password" required>
+        <button type="submit" class="login-btn">🔐 Login</button>
+      </form>
+      <button class="back-btn" onclick="showRoleSelection()">
+        ⬅ Back to Role Selection
+      </button>
+    </div>
+  </div>
+
+  <script>
+    let currentUser = null;
+    let currentRole = null;
+
+    function showRoleSelection() {
+      console.log('🔄 Showing role selection');
+      document.getElementById('roleSelection').style.display = 'block';
+      document.getElementById('loginForm').style.display = 'none';
+    }
+
+    function showLoginForm(role) {
+      console.log('🔑 Showing login form for:', role);
+      currentRole = role;
+      document.getElementById('roleSelection').style.display = 'none';
+      document.getElementById('loginForm').style.display = 'block';
+      
+      if (role === 'citizen') {
+        document.getElementById('roleTitle').textContent = '👤 Citizen Login';
+      } else {
+        document.getElementById('roleTitle').textContent = '🛠️ Officer Login';
+      }
+    }
+
+    document.getElementById('loginFormElement').addEventListener('submit', function(e) {
+      e.preventDefault();
+      console.log('📝 Login form submitted');
+      
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      
+      console.log('👤 Login attempt:', { email, role: currentRole });
+      
+      if (email && password && currentRole) {
+        // Create user session
+        currentUser = {
+          email: email,
+          role: currentRole,
+          loginTime: new Date().toISOString()
+        };
+        
+        // Save to localStorage
+        localStorage.setItem('civicUser', JSON.stringify(currentUser));
+        
+        console.log('✅ Login successful:', currentUser);
+        
+        alert(`✅ Logged in successfully as ${currentRole}!`);
+        
+        // Redirect based on role
+        if (currentRole === 'citizen') {
+          window.location.href = 'index.html';
+        } else {
+          window.location.href = 'admin.html';
+        }
+      } else {
+        alert('❌ Please fill all fields and select a role');
+      }
+    });
+
+    // Test buttons on load
+    console.log('🔧 Testing buttons...');
+    console.log('showLoginForm function:', typeof showLoginForm);
+    console.log('showRoleSelection function:', typeof showRoleSelection);
+    console.log('roleSelection element:', document.getElementById('roleSelection'));
+    console.log('loginForm element:', document.getElementById('loginForm'));
+  </script>
+</body>
+</html>

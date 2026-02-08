@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Report Issue - Clean Working Version</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="js/app.js"></script>
+</head>
+<body>
+
+<div id="header">
+  <h1>🏛️ Report Civic Issue</h1>
+  <div id="userInfo" style="display: none;">
+    <span id="userEmail"></span>
+    <button onclick="logout()" style="margin-left: 10px;">Logout</button>
+  </div>
+</div>
+
+<div id="mainContent" style="display: none;" class="container">
+  <div class="card">
+    <form id="issueForm">
+      <div class="form-section">
+        <h3>👤 Personal Information</h3>
+        <input type="text" id="citizenName" name="citizenName" placeholder="Full Name" required>
+        <input type="email" id="citizenEmail" name="citizenEmail" placeholder="Email Address" required>
+        <input type="tel" id="citizenPhone" name="citizenPhone" placeholder="Phone Number" required>
+        <input type="text" id="citizenAddress" name="citizenAddress" placeholder="Full Address" required>
+      </div>
+
+      <div class="form-section">
+        <h3>📝 Complaint Details</h3>
+        <select id="type" name="type" required>
+          <option value="">Select Issue Type</option>
+          <option value="Pothole">🕳️ Pothole</option>
+          <option value="Garbage">🗑️ Garbage Collection</option>
+          <option value="Streetlight">💡 Street Light Issue</option>
+          <option value="Water Leakage">💧 Water Leakage</option>
+          <option value="Road Damage">🛣️ Road Damage</option>
+          <option value="Tree Fall">🌳 Tree Fall</option>
+          <option value="Drainage Block">🚧 Drainage Block</option>
+        </select>
+        <input type="text" id="location" name="location" placeholder="Exact Location of Issue" required>
+        <textarea id="description" name="description" placeholder="Detailed description of the issue..." rows="4" required></textarea>
+      </div>
+
+      <button type="submit">📮 Submit Complaint</button>
+    </form>
+
+    <div style="text-align: center; margin-top: 20px;">
+      <a href="clean-working.html" class="btn-primary" style="display: inline-block;">
+        ⬅ Back to Dashboard
+      </a>
+    </div>
+  </div>
+</div>
+
+<div id="loginPrompt" style="display: none; text-align: center; margin: 50px;">
+  <h2>Please login as citizen to report issues</h2>
+  <a href="login.html">🔐 Go to Login</a>
+</div>
+
+<script>
+let currentUser = null;
+
+function checkLogin() {
+  const savedUser = localStorage.getItem('civicUser');
+  if (savedUser) {
+    currentUser = JSON.parse(savedUser);
+    if (currentUser.role === 'citizen') {
+      document.getElementById('header').style.display = 'block';
+      document.getElementById('userInfo').style.display = 'block';
+      document.getElementById('userEmail').textContent = `👤 ${currentUser.email}`;
+      document.getElementById('mainContent').style.display = 'block';
+      document.getElementById('loginPrompt').style.display = 'none';
+      
+      // Auto-populate email field
+      document.getElementById('citizenEmail').value = currentUser.email;
+      document.getElementById('citizenEmail').readOnly = true;
+      document.getElementById('citizenEmail').style.background = '#f8f9fa';
+    } else {
+      // Officer trying to access citizen page
+      window.location.href = 'clean-working.html';
+    }
+  } else {
+    document.getElementById('header').style.display = 'block';
+    document.getElementById('userInfo').style.display = 'none';
+    document.getElementById('mainContent').style.display = 'none';
+    document.getElementById('loginPrompt').style.display = 'block';
+  }
+}
+
+function logout() {
+  localStorage.removeItem('civicUser');
+  window.location.href = 'login.html';
+}
+
+document.getElementById("issueForm").addEventListener("submit", function(e) {
+  e.preventDefault();
+  
+  console.log("🔍 Form submission started");
+  
+  // Use FormData to properly get all form values
+  const formData = new FormData(document.getElementById("issueForm"));
+  
+  const newIssue = {
+    type: formData.get('type'),
+    location: formData.get('location'),
+    description: formData.get('description'),
+    citizenInfo: {
+      name: formData.get('citizenName'),
+      email: formData.get('citizenEmail'),
+      phone: formData.get('citizenPhone'),
+      address: formData.get('citizenAddress')
+    }
+  };
+
+  console.log("📝 New complaint data:", newIssue);
+
+  // Validate all required fields
+  if (!newIssue.type || !newIssue.location || !newIssue.description || 
+      !newIssue.citizenInfo.name || !newIssue.citizenInfo.email || 
+      !newIssue.citizenInfo.phone || !newIssue.citizenInfo.address) {
+    console.log("❌ Validation failed - missing fields");
+    alert('❌ Please fill in all required fields before submitting.');
+    return;
+  }
+
+  console.log("✅ Validation passed - adding complaint");
+  
+  // Use addComplaint function
+  if (typeof window.addComplaint === 'function') {
+    const complaintId = window.addComplaint(newIssue);
+    
+    console.log("🔗 Result:", complaintId);
+    
+    if (complaintId) {
+      alert('✅ Complaint registered successfully! Your complaint ID is: ' + complaintId);
+      
+      // Reset form
+      document.getElementById("issueForm").reset();
+      
+      // Re-populate email
+      if (currentUser) {
+        document.getElementById('citizenEmail').value = currentUser.email;
+      }
+      
+    } else {
+      alert('❌ Failed to register complaint. Please try again.');
+    }
+  } else {
+    alert('❌ System error: addComplaint function not found. Please refresh the page.');
+  }
+});
+
+// Check login status when page loads
+window.onload = function() {
+  if (typeof window.initializeApp === 'function') {
+    window.initializeApp();
+  }
+  checkLogin();
+};
+</script>
+
+</body>
+</html>

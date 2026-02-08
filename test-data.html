@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Test Data Flow</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div style="max-width: 800px; margin: 50px auto; padding: 20px;">
+    <h2>🧪 Test Data Functions</h2>
+    
+    <div style="display: flex; gap: 20px; margin-bottom: 20px;">
+      <button onclick="testLocalStorage()">Test LocalStorage</button>
+      <button onclick="testAddComplaint()">Test Add Complaint</button>
+      <button onclick="testLoadIssues()">Test Load Issues</button>
+      <button onclick="clearAllData()">Clear All Data</button>
+    </div>
+    
+    <div id="testResults" style="margin-top: 20px; padding: 20px; background: #f8f9fa; border-radius: 8px; min-height: 100px;"></div>
+  </div>
+
+  <script>
+    let testResults = [];
+
+    function testLocalStorage() {
+      try {
+        const saved = localStorage.getItem('civicComplaints');
+        if (saved) {
+          testResults.push('✅ LocalStorage: ' + JSON.parse(saved).length + ' complaints found');
+        } else {
+          testResults.push('❌ LocalStorage: No complaints found');
+        }
+      } catch (error) {
+        testResults.push('❌ LocalStorage Error: ' + error.message);
+      }
+      updateTestResults();
+    }
+
+    function testAddComplaint() {
+      try {
+        const testComplaint = {
+          type: 'Test Issue',
+          location: 'Test Location',
+          description: 'Test Description',
+          citizenInfo: {
+            name: 'Test User',
+            email: 'test@example.com',
+            phone: '123-456-7890',
+            address: 'Test Address'
+          }
+        };
+        
+        const complaintId = addComplaint(testComplaint);
+        if (complaintId) {
+          testResults.push('✅ Add Complaint: ID ' + complaintId);
+        } else {
+          testResults.push('❌ Add Complaint: Failed');
+        }
+      } catch (error) {
+        testResults.push('❌ Add Complaint Error: ' + error.message);
+      }
+      updateTestResults();
+    }
+
+    function testLoadIssues() {
+      try {
+        loadIssues();
+        testResults.push('✅ Load Issues: ' + window.complaints.length + ' complaints loaded');
+      } catch (error) {
+        testResults.push('❌ Load Issues Error: ' + error.message);
+      }
+      updateTestResults();
+    }
+
+    function testClearAll() {
+      try {
+        clearAll();
+        testResults.push('✅ Clear All Data: Success');
+      } catch (error) {
+        testResults.push('❌ Clear All Data Error: ' + error.message);
+      }
+      updateTestResults();
+    }
+
+    function updateTestResults() {
+      const resultsDiv = document.getElementById('testResults');
+      resultsDiv.innerHTML = '<h3>Test Results:</h3><pre>' + testResults.join('\n') + '</pre>';
+    }
+
+    // Test all functions on load
+    testLocalStorage();
+    testAddComplaint();
+    testLoadIssues();
+    testClearAll();
+  </script>
+</body>
+</html>

@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Fixed Civic Issue Tracker</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      overflow: hidden;
+    }
+    
+    .header {
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+    
+    .header h1 {
+      font-size: 2.5em;
+      margin-bottom: 10px;
+    }
+    
+    .nav {
+      background: #f8f9fa;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+    
+    .btn {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 25px;
+      cursor: pointer;
+      font-weight: bold;
+      text-decoration: none;
+      display: inline-block;
+      transition: all 0.3s ease;
+      font-size: 14px;
+    }
+    
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+    
+    .btn-success {
+      background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+    }
+    
+    .btn-danger {
+      background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+    }
+    
+    .content {
+      padding: 30px;
+    }
+    
+    .section {
+      margin-bottom: 30px;
+    }
+    
+    .section h2 {
+      color: #333;
+      margin-bottom: 20px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #eee;
+    }
+    
+    .form-group {
+      margin-bottom: 20px;
+    }
+    
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: bold;
+      color: #555;
+    }
+    
+    .form-control {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #e1e5e9;
+      border-radius: 8px;
+      font-size: 14px;
+      transition: border-color 0.3s ease;
+    }
+    
+    .form-control:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+    
+    .complaint-card {
+      background: #f8f9fa;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 15px;
+      border-left: 4px solid #667eea;
+      transition: transform 0.3s ease;
+    }
+    
+    .complaint-card:hover {
+      transform: translateX(5px);
+    }
+    
+    .complaint-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+    
+    .complaint-title {
+      font-size: 1.2em;
+      font-weight: bold;
+      color: #333;
+    }
+    
+    .complaint-status {
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+    
+    .status-pending {
+      background: #fff3cd;
+      color: #856404;
+    }
+    
+    .status-resolved {
+      background: #d4edda;
+      color: #155724;
+    }
+    
+    .status-progress {
+      background: #d1ecf1;
+      color: #0c5460;
+    }
+    
+    .complaint-body {
+      color: #666;
+      line-height: 1.6;
+    }
+    
+    .complaint-meta {
+      margin-top: 15px;
+      padding-top: 15px;
+      border-top: 1px solid #eee;
+      font-size: 12px;
+      color: #999;
+    }
+    
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    
+    .stat-card {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+    }
+    
+    .stat-number {
+      font-size: 2em;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+    
+    .stat-label {
+      font-size: 0.9em;
+      opacity: 0.9;
+    }
+    
+    .hidden {
+      display: none !important;
+    }
+    
+    .alert {
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-weight: bold;
+    }
+    
+    .alert-success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    
+    .alert-error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+    
+    .alert-info {
+      background: #d1ecf1;
+      color: #0c5460;
+      border: 1px solid #bee5eb;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🏛️ Civic Issue Tracker</h1>
+      <p>Fixed System - All CSS Inline</p>
+    </div>
+    
+    <div class="nav">
+      <button class="btn" onclick="showSection('dashboard')">📊 Dashboard</button>
+      <button class="btn btn-success" onclick="showSection('report')">📝 Report Issue</button>
+      <button class="btn" onclick="showSection('blockchain')">⛓️ Blockchain</button>
+      <button class="btn btn-danger" onclick="clearAllData()">🗑️ Clear All</button>
+    </div>
+    
+    <div class="content">
+      <!-- Dashboard Section -->
+      <div id="dashboard-section" class="section">
+        <h2>📊 Dashboard</h2>
+        
+        <div class="stats">
+          <div class="stat-card">
+            <div class="stat-number" id="total-complaints">0</div>
+            <div class="stat-label">Total Complaints</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-number" id="pending-complaints">0</div>
+            <div class="stat-label">Pending</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-number" id="resolved-complaints">0</div>
+            <div class="stat-label">Resolved</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-number" id="blockchain-blocks">0</div>
+            <div class="stat-label">Blockchain Blocks</div>
+          </div>
+        </div>
+        
+        <h3>📋 Recent Complaints</h3>
+        <div id="complaints-list"></div>
+      </div>
+      
+      <!-- Report Section -->
+      <div id="report-section" class="section hidden">
+        <h2>📝 Report New Issue</h2>
+        
+        <div id="alert-container"></div>
+        
+        <form id="complaint-form">
+          <div class="form-group">
+            <label for="name">Your Name *</label>
+            <input type="text" id="name" class="form-control" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="email">Email Address *</label>
+            <input type="email" id="email" class="form-control" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="phone">Phone Number *</label>
+            <input type="tel" id="phone" class="form-control" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="address">Full Address *</label>
+            <input type="text" id="address" class="form-control" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="type">Issue Type *</label>
+            <select id="type" class="form-control" required>
+              <option value="">Select Issue Type</option>
+              <option value="Pothole">🕳️ Pothole</option>
+              <option value="Garbage">🗑️ Garbage Collection</option>
+              <option value="Streetlight">💡 Street Light Issue</option>
+              <option value="Water Leakage">💧 Water Leakage</option>
+              <option value="Road Damage">🛣️ Road Damage</option>
+              <option value="Tree Fall">🌳 Tree Fall</option>
+              <option value="Drainage Block">🚧 Drainage Block</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label for="location">Exact Location *</label>
+            <input type="text" id="location" class="form-control" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="description">Detailed Description *</label>
+            <textarea id="description" class="form-control" rows="4" required></textarea>
+          </div>
+          
+          <button type="submit" class="btn btn-success">📮 Submit Complaint</button>
+        </form>
+      </div>
+      
+      <!-- Blockchain Section -->
+      <div id="blockchain-section" class="section hidden">
+        <h2>⛓️ Blockchain</h2>
+        <div id="blockchain-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Fixed working system with inline CSS
+    let complaints = [];
+    let blockchain = { blocks: [], transactions: [] };
+    
+    // Initialize on load
+    window.onload = function() {
+      loadData();
+      showSection('dashboard');
+      console.log('✅ Fixed system loaded successfully');
+    };
+    
+    // Load data from localStorage
+    function loadData() {
+      try {
+        const savedComplaints = localStorage.getItem('civicComplaints');
+        const savedBlockchain = localStorage.getItem('civicBlockchain');
+        
+        if (savedComplaints) {
+          complaints = JSON.parse(savedComplaints);
+        }
+        
+        if (savedBlockchain) {
+          blockchain = JSON.parse(savedBlockchain);
+        }
+        
+        console.log('✅ Data loaded:', { complaints: complaints.length, blocks: blockchain.blocks.length });
+      } catch (error) {
+        console.error('❌ Error loading data:', error);
+      }
+    }
+    
+    // Save data to localStorage
+    function saveData() {
+      try {
+        localStorage.setItem('civicComplaints', JSON.stringify(complaints));
+        localStorage.setItem('civicBlockchain', JSON.stringify(blockchain));
+        console.log('✅ Data saved successfully');
+      } catch (error) {
+        console.error('❌ Error saving data:', error);
+      }
+    }
+    
+    // Show section
+    function showSection(sectionName) {
+      // Hide all sections
+      document.querySelectorAll('.section').forEach(section => {
+        section.classList.add('hidden');
+      });
+      
+      // Show selected section
+      document.getElementById(sectionName + '-section').classList.remove('hidden');
+      
+      // Update section content
+      if (sectionName === 'dashboard') {
+        updateDashboard();
+      } else if (sectionName === 'blockchain') {
+        updateBlockchain();
+      }
+    }
+    
+    // Update dashboard
+    function updateDashboard() {
+      // Update stats
+      const stats = getStats();
+      document.getElementById('total-complaints').textContent = stats.total;
+      document.getElementById('pending-complaints').textContent = stats.pending;
+      document.getElementById('resolved-complaints').textContent = stats.resolved;
+      document.getElementById('blockchain-blocks').textContent = blockchain.blocks.length;
+      
+      // Update complaints list
+      const listContainer = document.getElementById('complaints-list');
+      
+      if (complaints.length === 0) {
+        listContainer.innerHTML = '<p style="text-align: center; color: #666;">No complaints found. <a href="#" onclick="showSection(\'report\')">Report your first issue</a></p>';
+      } else {
+        listContainer.innerHTML = '';
+        complaints.slice(-5).reverse().forEach(complaint => {
+          const card = createComplaintCard(complaint);
+          listContainer.appendChild(card);
+        });
+      }
+    }
+    
+    // Create complaint card
+    function createComplaintCard(complaint) {
+      const card = document.createElement('div');
+      card.className = 'complaint-card';
+      
+      const statusClass = complaint.status === 'Pending' ? 'status-pending' : 
+                         complaint.status === 'Resolved' ? 'status-resolved' : 'status-progress';
+      
+      card.innerHTML = `
+        <div class="complaint-header">
+          <div class="complaint-title">${complaint.type}</div>
+          <div class="complaint-status ${statusClass}">${complaint.status}</div>
+        </div>
+        <div class="complaint-body">
+          <p><strong>Location:</strong> ${complaint.location}</p>
+          <p><strong>Description:</strong> ${complaint.description}</p>
+          <p><strong>Reported by:</strong> ${complaint.citizenInfo?.name || 'Anonymous'}</p>
+        </div>
+        <div class="complaint-meta">
+          ID: ${complaint.id} | 
+          Created: ${complaint.created_at ? new Date(complaint.created_at).toLocaleDateString() : 'N/A'} |
+          Last Modified: ${complaint.lastModified ? new Date(complaint.lastModified).toLocaleDateString() : 'N/A'}
+        </div>
+      `;
+      
+      return card;
+    }
+    
+    // Get statistics
+    function getStats() {
+      return {
+        total: complaints.length,
+        pending: complaints.filter(c => c.status === 'Pending').length,
+        resolved: complaints.filter(c => c.status === 'Resolved').length,
+        inProgress: complaints.filter(c => c.status === 'In Progress').length
+      };
+    }
+    
+    // Update blockchain view
+    function updateBlockchain() {
+      const container = document.getElementById('blockchain-content');
+      
+      if (blockchain.blocks.length === 0) {
+        container.innerHTML = '<p style="text-align: center; color: #666;">No blocks in blockchain yet.</p>';
+      } else {
+        container.innerHTML = `
+          <div class="stats">
+            <div class="stat-card">
+              <div class="stat-number">${blockchain.blocks.length}</div>
+              <div class="stat-label">Total Blocks</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-number">${blockchain.transactions.length}</div>
+              <div class="stat-label">Total Transactions</div>
+            </div>
+          </div>
+          <h3>🔗 Recent Blocks</h3>
+        `;
+        
+        blockchain.blocks.slice(-3).reverse().forEach(block => {
+          const blockDiv = document.createElement('div');
+          blockDiv.className = 'complaint-card';
+          blockDiv.innerHTML = `
+            <div class="complaint-header">
+              <div class="complaint-title">Block #${block.index}</div>
+              <div class="complaint-status status-pending">${block.data.type}</div>
+            </div>
+            <div class="complaint-body">
+              <p><strong>Hash:</strong> <code style="background: #f0f0f0; padding: 2px 4px; border-radius: 3px;">${block.hash}</code></p>
+              <p><strong>Timestamp:</strong> ${new Date(block.timestamp).toLocaleString()}</p>
+              <p><strong>Complaint ID:</strong> ${block.data.id}</p>
+              <p><strong>Location:</strong> ${block.data.location}</p>
+            </div>
+          `;
+          container.appendChild(blockDiv);
+        });
+      }
+    }
+    
+    // Show alert
+    function showAlert(message, type = 'info') {
+      const container = document.getElementById('alert-container');
+      const alert = document.createElement('div');
+      alert.className = `alert alert-${type}`;
+      alert.textContent = message;
+      container.appendChild(alert);
+      
+      setTimeout(() => {
+        alert.remove();
+      }, 5000);
+    }
+    
+    // Handle form submission
+    document.getElementById('complaint-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      
+      // Get form data
+      const formData = {
+        name: document.getElementById('name').value,
+        email: document.getElementById('email').value,
+        phone: document.getElementById('phone').value,
+        address: document.getElementById('address').value,
+        type: document.getElementById('type').value,
+        location: document.getElementById('location').value,
+        description: document.getElementById('description').value
+      };
+      
+      // Validate
+      if (!formData.name || !formData.email || !formData.phone || !formData.address || 
+          !formData.type || !formData.location || !formData.description) {
+        showAlert('Please fill in all required fields', 'error');
+        return;
+      }
+      
+      // Create complaint
+      const complaint = {
+        id: Date.now(),
+        type: formData.type,
+        location: formData.location,
+        description: formData.description,
+        citizenInfo: {
+          name: formData.name,
+          email: formData.email,
+          phone: formData.phone,
+          address: formData.address
+        },
+        status: 'Pending',
+        created_at: new Date().toISOString(),
+        lastModified: new Date().toISOString()
+      };
+      
+      // Add to complaints
+      complaints.push(complaint);
+      
+      // Add to blockchain
+      const block = {
+        index: blockchain.blocks.length + 1,
+        timestamp: new Date().toISOString(),
+        data: complaint,
+        previousHash: blockchain.blocks.length > 0 ? blockchain.blocks[blockchain.blocks.length - 1].hash : '0',
+        hash: 'hash_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9)
+      };
+      
+      const transaction = {
+        id: Date.now(),
+        timestamp: new Date().toISOString(),
+        type: 'complaint_added',
+        complaintId: complaint.id,
+        blockIndex: block.index,
+        hash: block.hash
+      };
+      
+      blockchain.blocks.push(block);
+      blockchain.transactions.push(transaction);
+      
+      // Save data
+      saveData();
+      
+      // Show success
+      showAlert(`Complaint submitted successfully! ID: ${complaint.id}`, 'success');
+      
+      // Reset form
+      document.getElementById('complaint-form').reset();
+      
+      // Go to dashboard
+      setTimeout(() => {
+        showSection('dashboard');
+      }, 2000);
+    });
+    
+    // Clear all data
+    function clearAllData() {
+      if (confirm('⚠️ This will delete ALL complaints and blockchain data. Are you sure?')) {
+        complaints = [];
+        blockchain = { blocks: [], transactions: [] };
+        saveData();
+        showAlert('All data cleared successfully', 'success');
+        updateDashboard();
+      }
+    }
+  </script>
+</body>
+</html>

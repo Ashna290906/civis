@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Login - Clean Working Version</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="js/app.js"></script>
+</head>
+<body>
+
+<div class="login-container">
+  <div class="login-card">
+    <h1>🏛️ Civic Issue Tracker</h1>
+    <p style="color: #666; margin-bottom: 30px;">Please select your role to continue</p>
+    
+    <div class="role-selection">
+      <button class="role-btn citizen-btn" onclick="showLoginForm('citizen')">
+        👤 Login as Citizen
+      </button>
+      <button class="role-btn officer-btn" onclick="showLoginForm('officer')">
+        🛠️ Login as Officer
+      </button>
+    </div>
+
+    <div id="loginForm" class="login-form" style="display: none;">
+      <h3 id="roleTitle">Login</h3>
+      <form id="loginFormElement">
+        <input type="email" id="email" placeholder="Email Address" required>
+        <input type="password" id="password" placeholder="Password" required>
+        <button type="submit" class="login-btn">🔐 Login</button>
+      </form>
+      <button class="back-btn" onclick="showRoleSelection()">
+        ⬅ Back to Role Selection
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentUser = null;
+let currentRole = null;
+
+function showRoleSelection() {
+  document.getElementById('loginForm').style.display = 'none';
+  document.querySelector('.role-selection').style.display = 'block';
+}
+
+function showLoginForm(role) {
+  currentRole = role;
+  document.querySelector('.role-selection').style.display = 'none';
+  document.getElementById('loginForm').style.display = 'block';
+  
+  if (role === 'citizen') {
+    document.getElementById('roleTitle').textContent = '👤 Citizen Login';
+  } else {
+    document.getElementById('roleTitle').textContent = '🛠️ Officer Login';
+  }
+}
+
+document.getElementById('loginFormElement').addEventListener('submit', function(e) {
+  e.preventDefault();
+  
+  const email = document.getElementById('email').value;
+  const password = document.getElementById('password').value;
+  
+  // Simple validation (in real app, this would be server-side)
+  if (email && password && currentRole) {
+    // Check if user exists in storage
+    const existingUsers = JSON.parse(localStorage.getItem('civicUsers') || '{}');
+    
+    if (existingUsers[email]) {
+      // User exists, check password
+      const existingUser = existingUsers[email];
+      if (existingUser.password !== password) {
+        alert('❌ Incorrect password for this email. Please try again.');
+        return;
+      }
+      if (existingUser.role !== currentRole) {
+        alert(`❌ This email is registered as a ${existingUser.role}. Please select the correct role.`);
+        return;
+      }
+      // Update login time
+      existingUser.loginTime = new Date().toISOString();
+      existingUsers[email] = existingUser;
+    } else {
+      // New user, register them
+      existingUsers[email] = {
+        email: email,
+        password: password,
+        role: currentRole,
+        loginTime: new Date().toISOString(),
+        createdAt: new Date().toISOString()
+      };
+      alert(`✅ New ${currentRole} account created successfully!`);
+    }
+    
+    // Save updated users
+    localStorage.setItem('civicUsers', JSON.stringify(existingUsers));
+    
+    // Create user session
+    currentUser = {
+      email: email,
+      role: currentRole,
+      loginTime: new Date().toISOString()
+    };
+    
+    // Save to localStorage
+    localStorage.setItem('civicUser', JSON.stringify(currentUser));
+    
+    // Redirect based on role
+    if (currentRole === 'citizen') {
+      window.location.href = 'clean-working.html';
+    } else {
+      window.location.href = 'clean-working.html';
+    }
+  } else {
+    alert('❌ Please fill in all fields and select a role');
+  }
+});
+
+// Check login status when page loads
+window.onload = function() {
+  if (typeof window.initializeApp === 'function') {
+    window.initializeApp();
+  }
+};
+</script>
+
+</body>
+</html>

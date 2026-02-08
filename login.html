@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Civic Issue Tracker - Login</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="js/app.js"></script>
+  <style>
+    .login-container {
+      max-width: 450px;
+      margin: 120px auto;
+      text-align: center;
+      animation: fadeIn 0.8s ease-out;
+    }
+    .role-buttons {
+      margin: 40px 0;
+    }
+    .role-btn {
+      display: block;
+      width: 100%;
+      padding: 18px;
+      margin: 15px 0;
+      font-size: 16px;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .role-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+    }
+    .citizen-btn {
+      background: linear-gradient(135deg, #4CAF50 0%, #27ae60 100%);
+      color: white;
+    }
+    .officer-btn {
+      background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+      color: white;
+    }
+    .form-container {
+      display: none;
+      margin-top: 30px;
+      padding: 30px;
+      background: rgba(255,255,255,0.95);
+      border-radius: 16px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.2);
+      animation: slideInUp 0.5s ease-out;
+    }
+    .input-group {
+      margin: 20px 0;
+      text-align: left;
+    }
+    .input-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: #2c3e50;
+    }
+    .input-group input {
+      width: 100%;
+      padding: 15px;
+      border: 2px solid #e1e5e9;
+      border-radius: 8px;
+      box-sizing: border-box;
+      font-size: 16px;
+      transition: all 0.3s ease;
+    }
+    .login-btn {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, #FF6B6B 0%, #ee5a24 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      transition: all 0.3s ease;
+    }
+    .login-btn:hover {
+      background: linear-gradient(135deg, #ee5a24 0%, #d63031 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(238, 90, 36, 0.4);
+    }
+    .back-btn {
+      margin-top: 20px;
+      background: linear-gradient(135deg, #636e72 0%, #2d3436 100%);
+    }
+    .back-btn:hover {
+      background: linear-gradient(135deg, #2d3436 0%, #000000 100%);
+    }
+    h2 {
+      color: white;
+      margin-bottom: 10px;
+      font-size: 28px;
+      font-weight: 700;
+    }
+    .subtitle {
+      color: rgba(255,255,255,0.8);
+      margin-bottom: 30px;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="login-container">
+  <h1>🏛️ Civic Issue Tracker</h1>
+  <h2>Welcome! Please select your role</h2>
+  
+  <div class="role-buttons" id="roleSelection">
+    <button class="role-btn citizen-btn" onclick="showLoginForm('citizen')">
+      👤 Login as Citizen
+    </button>
+    <button class="role-btn officer-btn" onclick="showLoginForm('officer')">
+      🛠️ Login as Officer
+    </button>
+  </div>
+
+  <div class="form-container" id="loginForm">
+    <h3 id="formTitle">Login</h3>
+    <form id="loginFormElement">
+      <div class="input-group">
+        <label for="email">Email:</label>
+        <input type="email" id="email" required placeholder="Enter your email">
+        <small id="emailHint" style="color: #666; font-size: 12px; margin-top: 5px; display: none;">
+          💡 New users will be automatically registered
+        </small>
+      </div>
+      <div class="input-group">
+        <label for="password">Password:</label>
+        <input type="password" id="password" required placeholder="Enter your password">
+        <small id="passwordHint" style="color: #666; font-size: 12px; margin-top: 5px; display: none;">
+          🔒 Use a strong password for security
+        </small>
+      </div>
+      <button type="submit" class="login-btn">Login</button>
+    </form>
+    <button class="role-btn back-btn" onclick="showRoleSelection()">
+      ⬅ Back to Role Selection
+    </button>
+  </div>
+</div>
+
+<script>
+let currentUser = null;
+let currentRole = null;
+
+function showRoleSelection() {
+  document.getElementById('roleSelection').style.display = 'block';
+  document.getElementById('loginForm').style.display = 'none';
+}
+
+function showLoginForm(role) {
+  currentRole = role;
+  document.getElementById('roleSelection').style.display = 'none';
+  document.getElementById('loginForm').style.display = 'block';
+  
+  // Show hints
+  document.getElementById('emailHint').style.display = 'block';
+  document.getElementById('passwordHint').style.display = 'block';
+  
+  if (role === 'citizen') {
+    document.getElementById('formTitle').textContent = '👤 Citizen Login';
+  } else {
+    document.getElementById('formTitle').textContent = '🛠️ Officer Login';
+  }
+}
+
+// Real-time email validation
+document.getElementById('email').addEventListener('input', function(e) {
+  const email = e.target.value;
+  const existingUsers = JSON.parse(localStorage.getItem('civicUsers') || '{}');
+  const emailHint = document.getElementById('emailHint');
+  
+  if (email && existingUsers[email]) {
+    const user = existingUsers[email];
+    if (user.role === currentRole) {
+      emailHint.textContent = `✅ Welcome back! Registered ${user.role}`;
+      emailHint.style.color = '#4caf50';
+    } else {
+      emailHint.textContent = `⚠️ This email is registered as ${user.role}`;
+      emailHint.style.color = '#ff6b6b';
+    }
+  } else if (email) {
+    emailHint.textContent = '💡 New user - account will be created';
+    emailHint.style.color = '#667eea';
+  } else {
+    emailHint.style.display = 'none';
+  }
+});
+
+document.getElementById('loginFormElement').addEventListener('submit', function(e) {
+  e.preventDefault();
+  
+  const email = document.getElementById('email').value;
+  const password = document.getElementById('password').value;
+  
+  // Simple validation (in real app, this would be server-side)
+  if (email && password) {
+    // Check if user exists in storage
+    const existingUsers = JSON.parse(localStorage.getItem('civicUsers') || '{}');
+    
+    if (existingUsers[email]) {
+      // User exists, check password
+      const existingUser = existingUsers[email];
+      if (existingUser.password !== password) {
+        alert('❌ Incorrect password for this email. Please try again.');
+        return;
+      }
+      if (existingUser.role !== currentRole) {
+        alert(`❌ This email is registered as a ${existingUser.role}. Please select the correct role.`);
+        return;
+      }
+      // Update login time
+      existingUser.loginTime = new Date().toISOString();
+      existingUsers[email] = existingUser;
+    } else {
+      // New user, register them
+      existingUsers[email] = {
+        email: email,
+        password: password,
+        role: currentRole,
+        loginTime: new Date().toISOString(),
+        createdAt: new Date().toISOString()
+      };
+      alert(`✅ New ${currentRole} account created successfully!`);
+    }
+    
+    // Save updated users
+    localStorage.setItem('civicUsers', JSON.stringify(existingUsers));
+    
+    currentUser = {
+      email: email,
+      role: currentRole,
+      loginTime: new Date().toISOString()
+    };
+    
+    // Store user session
+    localStorage.setItem('civicUser', JSON.stringify(currentUser));
+    
+    // Redirect based on role
+    if (currentRole === 'citizen') {
+      window.location.href = 'index.html';
+    } else {
+      window.location.href = 'admin.html';
+    }
+  } else {
+    alert('Please enter both email and password');
+  }
+});
+
+// Check if user is already logged in
+window.onload = function() {
+  const savedUser = localStorage.getItem('civicUser');
+  if (savedUser) {
+    currentUser = JSON.parse(savedUser);
+    // Redirect to appropriate page
+    if (currentUser.role === 'citizen') {
+      window.location.href = 'index.html';
+    } else {
+      window.location.href = 'admin.html';
+    }
+  }
+};
+</script>
+
+</body>
+</html>

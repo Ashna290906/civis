@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Ultra Simple Test</title>
+</head>
+<body>
+  <div style="max-width: 400px; margin: 50px auto; padding: 20px; font-family: Arial, sans-serif;">
+    <h2>🧪 Ultra Simple Test</h2>
+    
+    <button onclick="testLocalStorage()" style="background: #4CAF50; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer;">
+      Test LocalStorage
+    </button>
+    
+    <button onclick="testAlert()" style="background: #2196F3; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin-left: 10px;">
+      Test Alert
+    </button>
+    
+    <div id="output" style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin-top: 20px; min-height: 100px;"></div>
+  </div>
+
+  <script>
+    function testLocalStorage() {
+      console.log('Testing localStorage...');
+      
+      try {
+        // Test write
+        localStorage.setItem('test', 'hello world');
+        console.log('✅ Write successful');
+        
+        // Test read
+        var value = localStorage.getItem('test');
+        console.log('✅ Read successful:', value);
+        
+        // Test clear
+        localStorage.removeItem('test');
+        console.log('✅ Clear successful');
+        
+        document.getElementById('output').innerHTML = 
+          '<div style="color: green;">✅ LocalStorage is working properly!</div>';
+        
+      } catch (error) {
+        console.error('❌ LocalStorage error:', error);
+        document.getElementById('output').innerHTML = 
+          '<div style="color: red;">❌ LocalStorage error: ' + error.message + '</div>';
+      }
+    }
+    
+    function testAlert() {
+      console.log('Testing alert...');
+      alert('✅ Alert is working!');
+      document.getElementById('output').innerHTML = 
+        '<div style="color: green;">✅ Alert is working!</div>';
+    }
+    
+    // Auto-test on load
+    window.onload = function() {
+      console.log('Page loaded successfully');
+      document.getElementById('output').innerHTML = 
+        '<div>🚀 Page loaded! Click the buttons to test basic functionality.</div>';
+    };
+  </script>
+</body>
+</html>

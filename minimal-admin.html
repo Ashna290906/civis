@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Minimal Admin - No Buffering</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f0f0;
+      margin: 20px;
+      padding: 20px;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+      padding-bottom: 20px;
+      border-bottom: 2px solid #eee;
+    }
+    .nav {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    .btn {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      margin: 5px;
+      border-radius: 5px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn:hover {
+      background: #0056b3;
+    }
+    .btn-success {
+      background: #28a745;
+    }
+    .btn-success:hover {
+      background: #218838;
+    }
+    .btn-danger {
+      background: #dc3545;
+    }
+    .btn-danger:hover {
+      background: #c82333;
+    }
+    .complaint {
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 5px;
+      padding: 15px;
+      margin-bottom: 10px;
+    }
+    .complaint h3 {
+      margin-top: 0;
+      color: #333;
+    }
+    .complaint p {
+      margin: 5px 0;
+      color: #666;
+    }
+    .status {
+      padding: 4px 8px;
+      border-radius: 3px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .status-pending {
+      background: #fff3cd;
+      color: #856404;
+    }
+    .status-resolved {
+      background: #d4edda;
+      color: #155724;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    .stat {
+      background: #007bff;
+      color: white;
+      padding: 15px;
+      border-radius: 5px;
+      text-align: center;
+    }
+    .stat-number {
+      font-size: 24px;
+      font-weight: bold;
+    }
+    .stat-label {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🛠️ Minimal Admin Dashboard</h1>
+      <p>No Buffering - Simple & Fast</p>
+    </div>
+    
+    <div class="nav">
+      <button class="btn" onclick="showDashboard()">📊 Dashboard</button>
+      <button class="btn btn-success" onclick="showComplaints()">📋 Complaints</button>
+      <button class="btn btn-danger" onclick="clearData()">🗑️ Clear Data</button>
+    </div>
+    
+    <div id="content">
+      <p style="text-align: center; color: #666;">Click a button above to get started</p>
+    </div>
+  </div>
+
+  <script>
+    // Minimal admin - no infinite loops
+    let complaints = [];
+    
+    // Load data once on page load
+    window.onload = function() {
+      console.log('🚀 Minimal admin loading...');
+      loadData();
+      console.log('✅ Minimal admin loaded successfully');
+    };
+    
+    // Load data from localStorage (only once)
+    function loadData() {
+      try {
+        const saved = localStorage.getItem('civicComplaints');
+        if (saved) {
+          complaints = JSON.parse(saved);
+          console.log('✅ Loaded', complaints.length, 'complaints');
+        } else {
+          console.log('ℹ️ No complaints found');
+        }
+      } catch (error) {
+        console.error('❌ Error loading data:', error);
+      }
+    }
+    
+    // Show dashboard
+    function showDashboard() {
+      console.log('📊 Showing dashboard');
+      const content = document.getElementById('content');
+      
+      const stats = {
+        total: complaints.length,
+        pending: complaints.filter(c => c.status === 'Pending').length,
+        resolved: complaints.filter(c => c.status === 'Resolved').length
+      };
+      
+      content.innerHTML = `
+        <h2>📊 Dashboard Statistics</h2>
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-number">${stats.total}</div>
+            <div class="stat-label">Total</div>
+          </div>
+          <div class="stat">
+            <div class="stat-number">${stats.pending}</div>
+            <div class="stat-label">Pending</div>
+          </div>
+          <div class="stat">
+            <div class="stat-number">${stats.resolved}</div>
+            <div class="stat-label">Resolved</div>
+          </div>
+        </div>
+      `;
+    }
+    
+    // Show complaints
+    function showComplaints() {
+      console.log('📋 Showing complaints');
+      const content = document.getElementById('content');
+      
+      if (complaints.length === 0) {
+        content.innerHTML = '<p style="text-align: center; color: #666;">No complaints found.</p>';
+        return;
+      }
+      
+      let html = '<h2>📋 All Complaints</h2>';
+      
+      complaints.forEach(complaint => {
+        const statusClass = complaint.status === 'Pending' ? 'status-pending' : 'status-resolved';
+        html += `
+          <div class="complaint">
+            <h3>📝 ${complaint.type}</h3>
+            <p><strong>ID:</strong> ${complaint.id}</p>
+            <p><strong>Location:</strong> ${complaint.location}</p>
+            <p><strong>Description:</strong> ${complaint.description}</p>
+            <p><strong>Status:</strong> <span class="status ${statusClass}">${complaint.status}</span></p>
+            <p><strong>Created:</strong> ${complaint.created_at ? new Date(complaint.created_at).toLocaleDateString() : 'N/A'}</p>
+            <button class="btn btn-success" onclick="updateStatus(${complaint.id}, 'Resolved')">✅ Mark Resolved</button>
+            <button class="btn" onclick="updateStatus(${complaint.id}, 'Pending')">↩️ Mark Pending</button>
+          </div>
+        `;
+      });
+      
+      content.innerHTML = html;
+    }
+    
+    // Update complaint status
+    function updateStatus(id, status) {
+      console.log('🔄 Updating complaint', id, 'to', status);
+      
+      const complaint = complaints.find(c => c.id === id);
+      if (complaint) {
+        complaint.status = status;
+        complaint.lastModified = new Date().toISOString();
+        
+        // Save to localStorage
+        try {
+          localStorage.setItem('civicComplaints', JSON.stringify(complaints));
+          console.log('✅ Status updated successfully');
+          
+          // Refresh view
+          if (document.getElementById('content').innerHTML.includes('Dashboard')) {
+            showDashboard();
+          } else {
+            showComplaints();
+          }
+          
+          alert(`✅ Complaint #${id} marked as ${status}`);
+        } catch (error) {
+          console.error('❌ Error saving:', error);
+          alert('❌ Error updating status');
+        }
+      } else {
+        alert('❌ Complaint not found');
+      }
+    }
+    
+    // Clear all data
+    function clearData() {
+      console.log('🗑️ Clearing data');
+      
+      if (confirm('⚠️ This will delete ALL complaints. Are you sure?')) {
+        try {
+          localStorage.removeItem('civicComplaints');
+          complaints = [];
+          console.log('✅ Data cleared successfully');
+          alert('✅ All data cleared successfully');
+          showDashboard();
+        } catch (error) {
+          console.error('❌ Error clearing data:', error);
+          alert('❌ Error clearing data');
+        }
+      }
+    }
+  </script>
+</body>
+</html>

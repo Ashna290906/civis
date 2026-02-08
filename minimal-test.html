@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Minimal Test - Crash Free</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 600px;
+      margin: 50px auto;
+      padding: 20px;
+      background: #f0f0f0;
+    }
+    .container {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    button {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin: 10px;
+      font-size: 14px;
+    }
+    button:hover { background: #0056b3; }
+    .status {
+      padding: 15px;
+      margin: 10px 0;
+      border-radius: 6px;
+      font-weight: bold;
+    }
+    .success { background: #d4edda; color: #155724; }
+    .error { background: #f8d7da; color: #721c24; }
+    .info { background: #d1ecf1; color: #0c5460; }
+    .warning { background: #fff3cd; color: #856404; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px;
+      margin: 5px 0;
+      border: 2px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+    .form-group {
+      margin: 15px 0;
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔧 Minimal Crash-Free Test</h1>
+    <p>This page tests basic functionality without complex dependencies.</p>
+    
+    <div class="status info" id="status">
+      ✅ Page loaded successfully - No crashes detected!
+    </div>
+
+    <h3>🧪 Basic Tests</h3>
+    <button onclick="testLocalStorage()">Test LocalStorage</button>
+    <button onclick="testBasicFunctions()">Test Functions</button>
+    <button onclick="clearAllTest()">Clear Test Data</button>
+
+    <h3>📝 Simple Complaint Form</h3>
+    <form id="simpleForm" onsubmit="return handleFormSubmit(event)">
+      <div class="form-group">
+        <label>Name:</label>
+        <input type="text" id="testName" required>
+      </div>
+      <div class="form-group">
+        <label>Email:</label>
+        <input type="email" id="testEmail" required>
+      </div>
+      <div class="form-group">
+        <label>Issue Type:</label>
+        <select id="testType" required>
+          <option value="">Select Type</option>
+          <option value="Pothole">Pothole</option>
+          <option value="Garbage">Garbage</option>
+          <option value="Streetlight">Streetlight</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Location:</label>
+        <input type="text" id="testLocation" required>
+      </div>
+      <div class="form-group">
+        <label>Description:</label>
+        <textarea id="testDescription" rows="3" required></textarea>
+      </div>
+      <button type="submit">📮 Submit Test Complaint</button>
+    </form>
+
+    <h3>📊 Test Results</h3>
+    <div id="results"></div>
+  </div>
+
+  <script>
+    // Simple error handling
+    window.addEventListener('error', function(e) {
+      console.error('🚨 JavaScript Error:', e.error);
+      updateStatus('❌ JavaScript Error: ' + e.error.message, 'error');
+    });
+
+    function updateStatus(message, type = 'info') {
+      const status = document.getElementById('status');
+      status.textContent = message;
+      status.className = 'status ' + type;
+    }
+
+    function addResult(message, type = 'info') {
+      const results = document.getElementById('results');
+      const div = document.createElement('div');
+      div.className = 'status ' + type;
+      div.textContent = message;
+      results.appendChild(div);
+    }
+
+    function testLocalStorage() {
+      try {
+        // Test basic localStorage
+        localStorage.setItem('testKey', 'testValue');
+        const value = localStorage.getItem('testKey');
+        localStorage.removeItem('testKey');
+        
+        if (value === 'testValue') {
+          addResult('✅ LocalStorage working correctly', 'success');
+        } else {
+          addResult('❌ LocalStorage not working', 'error');
+        }
+      } catch (error) {
+        addResult('❌ LocalStorage Error: ' + error.message, 'error');
+      }
+    }
+
+    function testBasicFunctions() {
+      try {
+        // Test basic JavaScript functions
+        const testArray = [1, 2, 3];
+        const testObject = { name: 'test', value: 123 };
+        
+        // Test JSON operations
+        const jsonString = JSON.stringify(testObject);
+        const parsedObject = JSON.parse(jsonString);
+        
+        // Test Date operations
+        const now = new Date();
+        const dateString = now.toISOString();
+        
+        addResult('✅ Basic JavaScript functions working', 'success');
+        addResult('📅 Date: ' + dateString, 'info');
+        addResult('📊 JSON Test: ' + jsonString, 'info');
+        
+      } catch (error) {
+        addResult('❌ Function Test Error: ' + error.message, 'error');
+      }
+    }
+
+    function handleFormSubmit(event) {
+      try {
+        event.preventDefault();
+        
+        // Get form data
+        const formData = {
+          name: document.getElementById('testName').value,
+          email: document.getElementById('testEmail').value,
+          type: document.getElementById('testType').value,
+          location: document.getElementById('testLocation').value,
+          description: document.getElementById('testDescription').value,
+          timestamp: new Date().toISOString()
+        };
+        
+        // Validate
+        if (!formData.name || !formData.email || !formData.type || !formData.location || !formData.description) {
+          addResult('❌ Please fill all fields', 'error');
+          return false;
+        }
+        
+        // Save to localStorage
+        const existingComplaints = JSON.parse(localStorage.getItem('testComplaints') || '[]');
+        formData.id = Date.now();
+        existingComplaints.push(formData);
+        localStorage.setItem('testComplaints', JSON.stringify(existingComplaints));
+        
+        addResult('✅ Complaint submitted successfully! ID: ' + formData.id, 'success');
+        addResult('📊 Total complaints: ' + existingComplaints.length, 'info');
+        
+        // Reset form
+        document.getElementById('simpleForm').reset();
+        
+        return false;
+      } catch (error) {
+        addResult('❌ Form Submit Error: ' + error.message, 'error');
+        return false;
+      }
+    }
+
+    function clearAllTest() {
+      try {
+        localStorage.removeItem('testComplaints');
+        localStorage.removeItem('testKey');
+        document.getElementById('results').innerHTML = '';
+        addResult('✅ All test data cleared', 'success');
+      } catch (error) {
+        addResult('❌ Clear Error: ' + error.message, 'error');
+      }
+    }
+
+    // Initialize page
+    window.onload = function() {
+      updateStatus('✅ Minimal test page initialized successfully!', 'success');
+      
+      // Check existing test data
+      const existingComplaints = JSON.parse(localStorage.getItem('testComplaints') || '[]');
+      if (existingComplaints.length > 0) {
+        addResult('📊 Found ' + existingComplaints.length + ' existing test complaints', 'info');
+      }
+    };
+  </script>
+</body>
+</html>

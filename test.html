@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Database Test</title>
+  <script src="database.js"></script>
+</head>
+<body>
+  <h1>Database Test</h1>
+  <button onclick="testDatabase()">Test Database</button>
+  <button onclick="addTestComplaint()">Add Test Complaint</button>
+  <button onclick="clearDatabase()">Clear Database</button>
+  <div id="output"></div>
+
+  <script>
+    async function testDatabase() {
+      console.log('🧪 Testing database...');
+      const output = document.getElementById('output');
+      
+      try {
+        // Test database initialization
+        await civicDB.init();
+        output.innerHTML += '<p>✅ Database initialized successfully</p>';
+        
+        // Test adding data
+        const testData = {
+          id: Date.now(),
+          type: 'Test Issue',
+          location: 'Test Location',
+          description: 'Test Description',
+          status: 'Pending',
+          reportedDate: new Date().toISOString()
+        };
+        
+        const result = await civicDB.addComplaint(testData);
+        output.innerHTML += `<p>✅ Test complaint added with ID: ${result}</p>`;
+        
+        // Test retrieving data
+        const allData = await civicDB.getAllComplaints();
+        output.innerHTML += `<p>✅ Retrieved ${allData.length} complaints from database</p>`;
+        
+        console.log('Database test completed successfully:', allData);
+        
+      } catch (error) {
+        console.error('Database test failed:', error);
+        output.innerHTML += `<p>❌ Database test failed: ${error.message}</p>`;
+      }
+    }
+    
+    async function addTestComplaint() {
+      console.log('🧪 Adding test complaint...');
+      const output = document.getElementById('output');
+      
+      try {
+        const testComplaint = {
+          type: 'Pothole',
+          location: 'Test Street',
+          description: 'Test pothole description',
+          citizenInfo: {
+            name: 'Test User',
+            email: 'test@example.com',
+            phone: '123-456-7890',
+            address: '123 Test Address'
+          }
+        };
+        
+        const result = await addComplaintToBlockchain(testComplaint);
+        output.innerHTML += `<p>✅ Test complaint added via data.js with ID: ${result}</p>`;
+        
+        console.log('Test complaint added:', result);
+        
+      } catch (error) {
+        console.error('Add test complaint failed:', error);
+        output.innerHTML += `<p>❌ Add test complaint failed: ${error.message}</p>`;
+      }
+    }
+    
+    async function clearDatabase() {
+      console.log('🧪 Clearing database...');
+      const output = document.getElementById('output');
+      
+      try {
+        const success = await clearAllData();
+        output.innerHTML += `<p>✅ Database cleared: ${success}</p>`;
+        console.log('Database cleared:', success);
+        
+      } catch (error) {
+        console.error('Clear database failed:', error);
+        output.innerHTML += `<p>❌ Clear database failed: ${error.message}</p>`;
+      }
+    }
+    
+    // Auto-test on page load
+    window.onload = async function() {
+      console.log('🧪 Page loaded, starting auto-test...');
+      await testDatabase();
+    };
+  </script>
+</body>
+</html>

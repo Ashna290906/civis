@@ -1,0 +1,238 @@
+// Simple data storage that works in all browser modes
+// Uses localStorage with session persistence fallback
+
+let complaints = [];
+
+// Load complaints on initialization
+function loadComplaints() {
+  try {
+    // Try to load from localStorage
+    const saved = localStorage.getItem('civicComplaints');
+    if (saved) {
+      complaints = JSON.parse(saved);
+      console.log('✅ Loaded', complaints.length, 'complaints from localStorage');
+    } else {
+      complaints = [];
+      console.log('ℹ️ No saved complaints found, starting fresh');
+    }
+  } catch (error) {
+    console.error('❌ Error loading complaints:', error);
+    complaints = [];
+  }
+  
+  // Update global array for display
+  window.complaints = complaints;
+}
+
+// Save complaints to localStorage
+function saveComplaints() {
+  try {
+    localStorage.setItem('civicComplaints', JSON.stringify(complaints));
+    console.log('✅ Saved', complaints.length, 'complaints to localStorage');
+    return true;
+  } catch (error) {
+    console.error('❌ Error saving complaints:', error);
+    return false;
+  }
+}
+
+// Add a new complaint
+function addComplaint(complaint) {
+  console.log('🔄 Adding complaint:', complaint);
+  
+  try {
+    // Add metadata
+    const newComplaint = {
+      id: Date.now() + Math.random(),
+      ...complaint,
+      status: "Pending",
+      reportedDate: new Date().toISOString().split("T")[0],
+      blockchainId: `BC_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      verificationStatus: 'pending',
+      verifiedBy: null,
+      verifiedAt: null,
+      transactions: []
+    };
+    
+    // Add to array and save
+    complaints.push(newComplaint);
+    const saved = saveComplaints();
+    
+    if (saved) {
+      console.log('✅ Complaint added successfully with ID:', newComplaint.id);
+      return newComplaint.id;
+    } else {
+      console.error('❌ Failed to save complaint');
+      return null;
+    }
+  } catch (error) {
+    console.error('❌ Error adding complaint:', error);
+    return null;
+  }
+}
+
+// Update complaint status
+function updateComplaintStatus(id, newStatus, updatedBy) {
+  try {
+    const complaint = complaints.find(c => c.id === id);
+    if (complaint) {
+      const oldStatus = complaint.status;
+      complaint.status = newStatus;
+      
+      // Add transaction record
+      const transaction = {
+        id: Date.now(),
+        timestamp: new Date().toISOString(),
+        type: 'status_change',
+        oldStatus: oldStatus,
+        newStatus: newStatus,
+        updatedBy: updatedBy,
+        transactionHash: generateHash(id, newStatus, updatedBy)
+      };
+      
+      if (!complaint.transactions) {
+        complaint.transactions = [];
+      }
+      complaint.transactions.push(transaction);
+      
+      saveComplaints();
+      console.log('✅ Complaint status updated:', id, '->', newStatus);
+      return true;
+    }
+    return false;
+  } catch (error) {
+    console.error('❌ Error updating complaint status:', error);
+    return false;
+  }
+}
+
+// Verify complaint
+function verifyComplaint(id, isTrue, verifiedBy) {
+  try {
+    const complaint = complaints.find(c => c.id === id);
+    if (complaint) {
+      complaint.verificationStatus = isTrue ? 'verified_true' : 'verified_false';
+      complaint.verifiedBy = verifiedBy;
+      complaint.verifiedAt = new Date().toISOString();
+      
+      // Add verification transaction
+      const transaction = {
+        id: Date.now(),
+        timestamp: new Date().toISOString(),
+        type: 'verification',
+        verifiedBy: verifiedBy,
+        isTrue: isTrue,
+        transactionHash: generateHash(id, 'verification', verifiedBy)
+      };
+      
+      if (!complaint.transactions) {
+        complaint.transactions = [];
+      }
+      complaint.transactions.push(transaction);
+      
+      saveComplaints();
+      console.log('✅ Complaint verified:', id, 'by', verifiedBy);
+      return true;
+    }
+    return false;
+  } catch (error) {
+    console.error('❌ Error verifying complaint:', error);
+    return false;
+  }
+}
+
+// Get statistics
+function getStats() {
+  const stats = {
+    total: complaints.length,
+    pending: complaints.filter(c => c.status === 'Pending').length,
+    inProgress: complaints.filter(c => c.status === 'In Progress').length,
+    resolved: complaints.filter(c => c.status === 'Resolved').length,
+    inactive: complaints.filter(c => c.status === 'Inactive').length,
+    verifiedTrue: complaints.filter(c => c.verificationStatus === 'verified_true').length,
+    verifiedFalse: complaints.filter(c => c.verificationStatus === 'verified_false').length,
+    pendingVerification: complaints.filter(c => c.verificationStatus === 'pending').length
+  };
+  return stats;
+}
+
+// Clear all data
+function clearAll() {
+  try {
+    complaints = [];
+    localStorage.removeItem('civicComplaints');
+    console.log('✅ All data cleared');
+    return true;
+  } catch (error) {
+    console.error('❌ Error clearing data:', error);
+    return false;
+  }
+}
+
+// Generate simple hash
+function generateHash(id, status, updatedBy) {
+  const data = id + status + updatedBy + Date.now();
+  let hash = 0;
+  for (let i = 0; i < data.length; i++) {
+    hash = ((hash << 5) - hash) + data.charCodeAt(i);
+    hash = hash & hash;
+  }
+  return Math.abs(hash).toString(16).padStart(8, '0');
+}
+
+// Clear all data
+function clearAll() {
+  try {
+    complaints = [];
+    localStorage.removeItem('civicComplaints');
+    localStorage.removeItem('civicUser');
+    localStorage.removeItem('civicUsers');
+    console.log('🗑️ All data cleared');
+    return true;
+  } catch (error) {
+    console.error('❌ Error clearing data:', error);
+    return false;
+  }
+}
+
+// Test Supabase connection
+async function testConnection() {
+  console.log('🧪 Testing Supabase connection...');
+  
+  try {
+    const { data, error } = await supabase
+      .from("complaints")
+      .select("*");
+
+    if (error) {
+      console.error("❌ Supabase Error:", error.message);
+      console.log("🔍 Error details:", error);
+    } else {
+      console.log("✅ Data from Supabase:", data);
+      console.log("📊 Total records:", data?.length || 0);
+    }
+  } catch (err) {
+    console.error("❌ Connection error:", err);
+  }
+}
+
+// Initialize on load
+loadComplaints();
+
+// Export functions
+if (typeof window !== 'undefined') {
+  window.addComplaint = addComplaint;
+  window.getComplaintStats = getStats;
+  window.clearAllData = clearAll;
+  window.loadComplaints = loadComplaints;
+  
+  // For compatibility with existing code
+  window.addComplaintToBlockchain = addComplaint;
+  window.updateComplaintOnBlockchain = updateComplaintStatus;
+  window.verifyComplaintOnBlockchain = verifyComplaint;
+  window.getBlockchainStats = getStats;
+  window.loadComplaintsFromBlockchain = loadComplaints;
+  
+  // Make complaints globally available
+  window.complaints = complaints;
+}

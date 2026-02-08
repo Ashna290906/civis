@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Civic Issue Tracker - Clean Working Version</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="js/app.js"></script>
+</head>
+<body>
+
+<div id="header">
+  <h1>🏛️ Civic Issue Tracker</h1>
+  <div id="userInfo" style="display: none;">
+    <span id="userEmail"></span>
+    <button onclick="logout()" style="margin-left: 10px;">Logout</button>
+  </div>
+</div>
+
+<div id="mainContent" style="display: none;">
+  <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+    <a href="report.html" style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%); color: white; padding: 12px 24px; text-decoration: none; border-radius: 15px; font-weight: 600; box-shadow: 0 6px 20px rgba(255, 107, 107, 0.3); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: inline-block; position: relative; overflow: hidden;" onmouseover="this.style.background='linear-gradient(135deg, #ee5a24 0%, #d63031 100%)'; this.style.transform='translateY(-3px) scale(1.05)'; this.style.boxShadow='0 10px 30px rgba(255, 107, 107, 0.4)';" onmouseout="this.style.background='linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%)'; this.style.transform='translateY(0) scale(1)'; this.style.boxShadow='0 6px 20px rgba(255, 107, 107, 0.3)';">
+      📝 Report New Issue
+    </a>
+    <a href="admin.html" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; padding: 12px 24px; text-decoration: none; border-radius: 15px; font-weight: 600; box-shadow: 0 6px 20px rgba(79, 172, 254, 0.3); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: inline-block; position: relative; overflow: hidden;" onmouseover="this.style.background='linear-gradient(135deg, #00f2fe 0%, #4facfe 100%)'; this.style.transform='translateY(-3px) scale(1.05)'; this.style.boxShadow='0 10px 30px rgba(79, 172, 254, 0.4)';" onmouseout="this.style.background='linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)'; this.style.transform='translateY(0) scale(1)'; this.style.boxShadow='0 6px 20px rgba(79, 172, 254, 0.3)';">
+      🛠️ Admin Dashboard
+    </a>
+  </div>
+  <div id="issues"></div>
+</div>
+
+<div id="loginPrompt" style="display: none; text-align: center; margin: 50px;">
+  <h2>Please login to view issues</h2>
+  <a href="login.html">🔐 Go to Login</a>
+</div>
+
+<script>
+let currentUser = null;
+
+function checkLogin() {
+  const savedUser = localStorage.getItem('civicUser');
+  if (savedUser) {
+    currentUser = JSON.parse(savedUser);
+    document.getElementById('header').style.display = 'block';
+    document.getElementById('userInfo').style.display = 'block';
+    document.getElementById('userEmail').textContent = `👤 ${currentUser.email}`;
+    document.getElementById('mainContent').style.display = 'block';
+    document.getElementById('loginPrompt').style.display = 'none';
+    
+    // Load and display issues
+    if (typeof window.loadComplaints === 'function') {
+      window.loadComplaints();
+      loadIssues();
+    }
+  } else {
+    document.getElementById('header').style.display = 'block';
+    document.getElementById('userInfo').style.display = 'none';
+    document.getElementById('mainContent').style.display = 'none';
+    document.getElementById('loginPrompt').style.display = 'block';
+  }
+}
+
+function logout() {
+  localStorage.removeItem('civicUser');
+  window.location.href = 'login.html';
+}
+
+function loadIssues() {
+  const issuesDiv = document.getElementById('issues');
+  const complaints = window.complaints || [];
+  
+  if (complaints.length === 0) {
+    issuesDiv.innerHTML = '<div style="text-align: center; padding: 40px; color: #666;">No issues reported yet. <a href="report.html">Report your first issue</a></div>';
+    return;
+  }
+  
+  issuesDiv.innerHTML = '';
+  complaints.forEach(issue => {
+    const issueCard = document.createElement('div');
+    issueCard.className = 'card';
+    issueCard.innerHTML = `
+      <div class="card-header">
+        <h3>📝 ${issue.type}</h3>
+        <span class="status ${issue.status.toLowerCase()}">${issue.status}</span>
+      </div>
+      <div class="card-body">
+        <p><strong>Location:</strong> ${issue.location}</p>
+        <p><strong>Description:</strong> ${issue.description}</p>
+        <p><strong>Reported by:</strong> ${issue.citizenInfo?.name || 'Anonymous'}</p>
+        <p><strong>Date:</strong> ${issue.created_at ? new Date(issue.created_at).toLocaleDateString() : 'N/A'}</p>
+      </div>
+    `;
+    issuesDiv.appendChild(issueCard);
+  });
+}
+
+// Check login status when page loads
+window.onload = function() {
+  if (typeof window.initializeApp === 'function') {
+    window.initializeApp();
+  }
+  checkLogin();
+};
+</script>
+
+</body>
+</html>

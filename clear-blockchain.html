@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Clear Blockchain Data</title>
+</head>
+<body>
+  <h1>🗑️ Clearing Blockchain Data...</h1>
+  <script>
+    // Clear all blockchain/complaint data immediately
+    localStorage.removeItem('civicComplaints');
+    localStorage.removeItem('civicUser');
+    localStorage.clear();
+    
+    console.log('🗑️ All blockchain data cleared from localStorage!');
+    console.log('✅ CivicComplaints, civicUser, and all other data removed!');
+    
+    alert('🗑️ Blockchain data cleared successfully!\n\nAll complaints and user data have been removed.');
+    
+    // Redirect to login page
+    window.location.href = 'login.html';
+  </script>
+</body>
+</html>

@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Blockchain Explorer</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .blockchain-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    
+    .block {
+      background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+      border: 2px solid #667eea;
+      border-radius: 12px;
+      padding: 20px;
+      margin: 20px 0;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+      position: relative;
+      animation: slideInUp 0.5s ease-out;
+    }
+    
+    .block-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #e1e5e9;
+    }
+    
+    .block-number {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 5px 15px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    
+    .block-hash {
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      color: #666;
+      background: #f8f9fa;
+      padding: 5px 10px;
+      border-radius: 5px;
+      word-break: break-all;
+    }
+    
+    .block-content {
+      margin: 15px 0;
+    }
+    
+    .transaction {
+      background: #e3f2fd;
+      border-left: 4px solid #2196f3;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 5px;
+    }
+    
+    .transaction-type {
+      font-weight: 600;
+      color: #1976d2;
+      margin-bottom: 5px;
+    }
+    
+    .chain-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin: 30px 0;
+    }
+    
+    .stat-card-blockchain {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+    }
+    
+    .stat-card-blockchain h3 {
+      color: white;
+      margin: 0 0 10px 0;
+      font-size: 14px;
+    }
+    
+    .stat-card-blockchain span {
+      font-size: 24px;
+      font-weight: bold;
+    }
+    
+    .block-link {
+      position: absolute;
+      top: 50%;
+      left: -40px;
+      width: 30px;
+      height: 2px;
+      background: #667eea;
+    }
+    
+    .block-link::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      top: -4px;
+      width: 0;
+      height: 0;
+      border-left: 10px solid #667eea;
+      border-top: 5px solid transparent;
+      border-bottom: 5px solid transparent;
+    }
+    
+    .genesis-block {
+      border-color: #4caf50;
+      background: linear-gradient(135deg, #e8f5e8 0%, #c8e6c9 100%);
+    }
+    
+    .mining-indicator {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      background: #4caf50;
+      border-radius: 50%;
+      margin-left: 10px;
+      animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.3; }
+      100% { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="header">
+  <h1>⛓️ Blockchain Explorer</h1>
+  <div id="userInfo" style="display: none;">
+    <span id="userEmail"></span>
+    <button onclick="logout()" style="margin-left: 10px;">Logout</button>
+  </div>
+</div>
+
+<div class="blockchain-container">
+  <div class="chain-stats" id="chainStats">
+    <div class="stat-card-blockchain">
+      <h3>🔗 Total Blocks</h3>
+      <span id="totalBlocks">0</span>
+    </div>
+    <div class="stat-card-blockchain">
+      <h3>📝 Total Transactions</h3>
+      <span id="totalTransactions">0</span>
+    </div>
+    <div class="stat-card-blockchain">
+      <h3>✅ Chain Valid</h3>
+      <span id="chainValid">Yes</span>
+    </div>
+    <div class="stat-card-blockchain">
+      <h3>⏱️ Last Block</h3>
+      <span id="lastBlockTime">Never</span>
+    </div>
+  </div>
+
+  <h3>🔗 Blockchain Ledger</h3>
+  <div id="blockchainDisplay"></div>
+</div>
+
+<script>
+let currentUser = null;
+
+function checkLogin() {
+  const savedUser = localStorage.getItem('civicUser');
+  if (savedUser) {
+    currentUser = JSON.parse(savedUser);
+    document.getElementById('header').style.display = 'block';
+    document.getElementById('userInfo').style.display = 'block';
+    document.getElementById('userEmail').textContent = `👤 ${currentUser.email}`;
+  } else {
+    document.getElementById('header').style.display = 'block';
+    document.getElementById('userInfo').style.display = 'none';
+  }
+}
+
+function logout() {
+  localStorage.removeItem('civicUser');
+  window.location.href = 'login.html';
+}
+
+function displayBlockchain() {
+  const container = document.getElementById('blockchainDisplay');
+  container.innerHTML = '';
+  
+  // Get blockchain data from localStorage
+  const blockchainData = localStorage.getItem('civicBlockchain');
+  
+  if (!blockchainData) {
+    container.innerHTML = `
+      <div class="card" style="text-align: center; padding: 40px;">
+        <h3>🔗 No Blockchain Data</h3>
+        <p>No complaints have been registered on the blockchain yet.</p>
+        <a href="report.html" class="btn-primary">Register First Complaint</a>
+      </div>
+    `;
+    updateStats(0, 0, true, null);
+    return;
+  }
+  
+  const data = JSON.parse(blockchainData);
+  const complaints = data.complaints || [];
+  
+  if (complaints.length === 0) {
+    container.innerHTML = `
+      <div class="card" style="text-align: center; padding: 40px;">
+        <h3>🔗 No Blockchain Data</h3>
+        <p>No complaints have been registered on the blockchain yet.</p>
+        <a href="report.html" class="btn-primary">Register First Complaint</a>
+      </div>
+    `;
+    updateStats(0, 0, true, null);
+    return;
+  }
+  
+  // Create Genesis Block
+  const genesisBlock = document.createElement('div');
+  genesisBlock.className = 'block genesis-block';
+  genesisBlock.innerHTML = `
+    <div class="block-header">
+      <span class="block-number">Genesis Block</span>
+      <span class="block-hash">0x0000000000000000000000000000000000000000000000000000000000000000000000</span>
+    </div>
+    <div class="block-content">
+      <h4>🚀 Chain Initialization</h4>
+      <p><strong>Message:</strong> Civic Issue Tracker Blockchain Initialized</p>
+      <p><strong>Timestamp:</strong> ${new Date().toISOString()}</p>
+      <p><strong>Creator:</strong> Civic System</p>
+    </div>
+  `;
+  container.appendChild(genesisBlock);
+  
+  // Display complaint blocks
+  complaints.forEach((complaint, index) => {
+    const block = document.createElement('div');
+    block.className = 'block';
+    block.style.marginLeft = '40px';
+    
+    const transactions = complaint.transactions || [];
+    const transactionHtml = transactions.map(tx => `
+      <div class="transaction">
+        <div class="transaction-type">📝 ${tx.type}</div>
+        <p><strong>From:</strong> ${tx.oldStatus || 'New'}</p>
+        <p><strong>To:</strong> ${tx.newStatus}</p>
+        <p><strong>By:</strong> ${tx.updatedBy}</p>
+        <p><strong>Hash:</strong> <code>${tx.transactionHash}</code></p>
+        <p><strong>Time:</strong> ${new Date(tx.timestamp).toLocaleString()}</p>
+      </div>
+    `).join('');
+    
+    block.innerHTML = `
+      <div class="block-header">
+        <span class="block-number">Block #${index + 1}</span>
+        <span class="block-hash">${complaint.blockHash || 'Pending Mining...'}</span>
+        ${complaint.verified ? '<span class="mining-indicator" title="Verified on blockchain"></span>' : ''}
+      </div>
+      <div class="block-content">
+        <h4>📝 Complaint #${complaint.id} - ${complaint.type}</h4>
+        <p><strong>Blockchain ID:</strong> <code>${complaint.blockchainId}</code></p>
+        <p><strong>Location:</strong> ${complaint.location}</p>
+        <p><strong>Status:</strong> ${complaint.status}</p>
+        <p><strong>Reported By:</strong> ${complaint.citizenInfo?.name || 'N/A'}</p>
+        <p><strong>Timestamp:</strong> ${new Date(complaint.timestamp).toLocaleString()}</p>
+        
+        ${transactions.length > 0 ? '<h5>🔄 Transaction History:</h5>' + transactionHtml : ''}
+      </div>
+    `;
+    
+    container.appendChild(block);
+  });
+  
+  // Update statistics
+  const totalTransactions = complaints.reduce((sum, c) => sum + (c.transactions ? c.transactions.length : 0), 0);
+  const lastBlockTime = complaints.length > 0 ? Math.max(...complaints.map(c => new Date(c.timestamp))) : null;
+  updateStats(complaints.length + 1, totalTransactions, true, lastBlockTime);
+}
+
+function updateStats(totalBlocks, totalTransactions, isValid, lastBlockTime) {
+  document.getElementById('totalBlocks').textContent = totalBlocks;
+  document.getElementById('totalTransactions').textContent = totalTransactions;
+  document.getElementById('chainValid').textContent = isValid ? '✅ Yes' : '❌ No';
+  document.getElementById('lastBlockTime').textContent = lastBlockTime ? lastBlockTime.toLocaleString() : 'Never';
+}
+
+// Check login and display blockchain when page loads
+window.onload = function() {
+  checkLogin();
+  displayBlockchain();
+};
+</script>
+
+</body>
+</html>

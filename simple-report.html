@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Simple Report Test</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div style="max-width: 800px; margin: 50px auto; padding: 20px;">
+    <h2>🧪 Simple Complaint Test</h2>
+    
+    <form id="testForm">
+      <div style="margin-bottom: 15px;">
+        <label>Issue Type:</label>
+        <select name="type" required style="width: 100%; padding: 8px; margin-top: 5px;">
+          <option value="">Select Type</option>
+          <option value="Pothole">Pothole</option>
+          <option value="Garbage">Garbage</option>
+        </select>
+      </div>
+      
+      <div style="margin-bottom: 15px;">
+        <label>Location:</label>
+        <input type="text" name="location" required style="width: 100%; padding: 8px; margin-top: 5px;">
+      </div>
+      
+      <div style="margin-bottom: 15px;">
+        <label>Description:</label>
+        <textarea name="description" required style="width: 100%; padding: 8px; margin-top: 5px;" rows="3"></textarea>
+      </div>
+      
+      <div style="margin-bottom: 15px;">
+        <label>Your Name:</label>
+        <input type="text" name="citizenName" required style="width: 100%; padding: 8px; margin-top: 5px;">
+      </div>
+      
+      <div style="margin-bottom: 15px;">
+        <label>Your Email:</label>
+        <input type="email" name="citizenEmail" required style="width: 100%; padding: 8px; margin-top: 5px;">
+      </div>
+      
+      <button type="submit" style="background: #4CAF50; color: white; padding: 12px 24px; border: none; border-radius: 6px; cursor: pointer;">
+        Submit Test Complaint
+      </button>
+    </form>
+    
+    <div id="result" style="margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px; display: none;"></div>
+    
+    <div style="margin-top: 20px;">
+      <h3>Current Complaints:</h3>
+      <div id="complaintList"></div>
+    </div>
+  </div>
+
+  <script>
+    // Initialize data
+    loadIssues();
+    
+    document.getElementById("testForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+      
+      console.log("🔍 Form submission started");
+      
+      // Get form data
+      const formData = new FormData(document.getElementById("testForm"));
+      const newIssue = {
+        type: formData.get('type'),
+        location: formData.get('location'),
+        description: formData.get('description'),
+        citizenInfo: {
+          name: formData.get('citizenName'),
+          email: formData.get('citizenEmail'),
+          phone: '123-456-7890',
+          address: 'Test Address'
+        }
+      };
+
+      console.log("📝 New complaint data:", newIssue);
+
+      // Validate
+      if (!newIssue.type || !newIssue.location || !newIssue.description || 
+          !newIssue.citizenInfo.name || !newIssue.citizenInfo.email) {
+        alert('❌ Please fill in all required fields.');
+        return;
+      }
+
+      console.log("✅ Validation passed - adding complaint");
+      
+      try {
+        // Add complaint
+        const complaintId = addComplaint(newIssue);
+        console.log("🔗 Result:", complaintId);
+        
+        if (complaintId) {
+          // Show success
+          document.getElementById("result").innerHTML = 
+            '<div style="color: green; font-weight: bold;">✅ SUCCESS! Complaint ID: ' + complaintId + '</div>';
+          document.getElementById("result").style.display = 'block';
+          
+          // Reset form
+          document.getElementById("testForm").reset();
+          
+          // Reload and display complaints
+          loadIssues();
+          displayComplaints();
+          
+        } else {
+          document.getElementById("result").innerHTML = 
+            '<div style="color: red; font-weight: bold;">❌ FAILED to register complaint</div>';
+          document.getElementById("result").style.display = 'block';
+        }
+      } catch (error) {
+        console.error("❌ Error:", error);
+        document.getElementById("result").innerHTML = 
+          '<div style="color: red; font-weight: bold;">❌ ERROR: ' + error.message + '</div>';
+        document.getElementById("result").style.display = 'block';
+      }
+    });
+
+    function displayComplaints() {
+      const listDiv = document.getElementById("complaintList");
+      if (window.complaints && window.complaints.length > 0) {
+        listDiv.innerHTML = '<pre>' + JSON.stringify(window.complaints, null, 2) + '</pre>';
+      } else {
+        listDiv.innerHTML = '<p>No complaints found</p>';
+      }
+    }
+
+    // Display complaints on load
+    displayComplaints();
+  </script>
+</body>
+</html>

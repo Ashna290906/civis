@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Emergency Test</title>
+</head>
+<body>
+  <h1>🚨 Emergency Test</h1>
+  <p>If you can see this page, the browser is working.</p>
+  <p>Time: <span id="time"></span></p>
+  <button onclick="showAlert()">Test Alert</button>
+  <div id="result"></div>
+  
+  <script>
+    // Update time
+    document.getElementById('time').textContent = new Date().toLocaleString();
+    
+    function showAlert() {
+      alert('JavaScript is working!');
+      document.getElementById('result').innerHTML = '✅ Alert test successful';
+    }
+    
+    console.log('✅ Emergency test page loaded successfully');
+    console.log('Browser:', navigator.userAgent);
+    console.log('Time:', new Date().toISOString());
+  </script>
+</body>
+</html>

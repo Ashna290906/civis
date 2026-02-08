@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Simple Working System</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f0f0;
+      margin: 20px;
+      padding: 20px;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+      padding-bottom: 20px;
+      border-bottom: 2px solid #eee;
+    }
+    .header h1 {
+      color: #333;
+      margin-bottom: 10px;
+    }
+    .nav {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    .nav button {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      margin: 5px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .nav button:hover {
+      background: #0056b3;
+    }
+    .nav button.active {
+      background: #28a745;
+    }
+    .section {
+      display: none;
+    }
+    .section.active {
+      display: block;
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    .form-group textarea {
+      height: 80px;
+      resize: vertical;
+    }
+    .btn {
+      background: #28a745;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+      width: 100%;
+    }
+    .btn:hover {
+      background: #218838;
+    }
+    .complaint {
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 5px;
+      padding: 15px;
+      margin-bottom: 10px;
+    }
+    .complaint h3 {
+      margin-top: 0;
+      color: #333;
+    }
+    .complaint p {
+      margin: 5px 0;
+      color: #666;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    .stat {
+      background: #007bff;
+      color: white;
+      padding: 15px;
+      border-radius: 5px;
+      text-align: center;
+    }
+    .stat-number {
+      font-size: 24px;
+      font-weight: bold;
+    }
+    .stat-label {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+    .message {
+      padding: 10px;
+      margin-bottom: 15px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    .success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    .error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+    .info {
+      background: #d1ecf1;
+      color: #0c5460;
+      border: 1px solid #bee5eb;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🏛️ Simple Civic Issue Tracker</h1>
+      <p>Crash-Proof Version</p>
+    </div>
+    
+    <div class="nav">
+      <button onclick="showSection('dashboard')" class="nav-btn active" id="dashboard-btn">📊 Dashboard</button>
+      <button onclick="showSection('report')" class="nav-btn" id="report-btn">📝 Report Issue</button>
+      <button onclick="showSection('list')" class="nav-btn" id="list-btn">📋 All Issues</button>
+    </div>
+    
+    <div id="message-area"></div>
+    
+    <!-- Dashboard Section -->
+    <div id="dashboard" class="section active">
+      <h2>📊 Dashboard</h2>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-number" id="total-count">0</div>
+          <div class="stat-label">Total Issues</div>
+        </div>
+        <div class="stat">
+          <div class="stat-number" id="pending-count">0</div>
+          <div class="stat-label">Pending</div>
+        </div>
+        <div class="stat">
+          <div class="stat-number" id="resolved-count">0</div>
+          <div class="stat-label">Resolved</div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Report Section -->
+    <div id="report" class="section">
+      <h2>📝 Report New Issue</h2>
+      <form id="complaint-form">
+        <div class="form-group">
+          <label for="name">Your Name *</label>
+          <input type="text" id="name" required>
+        </div>
+        
+        <div class="form-group">
+          <label for="email">Email Address *</label>
+          <input type="email" id="email" required>
+        </div>
+        
+        <div class="form-group">
+          <label for="type">Issue Type *</label>
+          <select id="type" required>
+            <option value="">Select Type</option>
+            <option value="Pothole">🕳️ Pothole</option>
+            <option value="Garbage">🗑️ Garbage</option>
+            <option value="Streetlight">💡 Street Light</option>
+            <option value="Water Leakage">💧 Water Leakage</option>
+            <option value="Road Damage">🛣️ Road Damage</option>
+            <option value="Tree Fall">🌳 Tree Fall</option>
+            <option value="Drainage Block">🚧 Drainage Block</option>
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <label for="location">Location *</label>
+          <input type="text" id="location" required>
+        </div>
+        
+        <div class="form-group">
+          <label for="description">Description *</label>
+          <textarea id="description" required></textarea>
+        </div>
+        
+        <button type="submit" class="btn">📮 Submit Issue</button>
+      </form>
+    </div>
+    
+    <!-- List Section -->
+    <div id="list" class="section">
+      <h2>📋 All Reported Issues</h2>
+      <div id="complaints-list"></div>
+    </div>
+  </div>
+
+  <script>
+    // Simple, crash-proof system
+    let complaints = [];
+    
+    // Initialize
+    window.onload = function() {
+      console.log('🚀 Simple system loading...');
+      loadComplaints();
+      updateDashboard();
+      console.log('✅ Simple system loaded successfully');
+    };
+    
+    // Load complaints from localStorage
+    function loadComplaints() {
+      try {
+        const saved = localStorage.getItem('simpleComplaints');
+        if (saved) {
+          complaints = JSON.parse(saved);
+          console.log('✅ Loaded', complaints.length, 'complaints');
+        } else {
+          console.log('ℹ️ No saved complaints found');
+        }
+      } catch (error) {
+        console.error('❌ Error loading complaints:', error);
+        complaints = [];
+      }
+    }
+    
+    // Save complaints to localStorage
+    function saveComplaints() {
+      try {
+        localStorage.setItem('simpleComplaints', JSON.stringify(complaints));
+        console.log('✅ Saved', complaints.length, 'complaints');
+      } catch (error) {
+        console.error('❌ Error saving complaints:', error);
+        showMessage('Error saving data', 'error');
+      }
+    }
+    
+    // Show section
+    function showSection(sectionName) {
+      // Hide all sections
+      document.querySelectorAll('.section').forEach(section => {
+        section.classList.remove('active');
+      });
+      
+      // Remove active class from all buttons
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      
+      // Show selected section
+      document.getElementById(sectionName).classList.add('active');
+      document.getElementById(sectionName + '-btn').classList.add('active');
+      
+      // Update content
+      if (sectionName === 'dashboard') {
+        updateDashboard();
+      } else if (sectionName === 'list') {
+        showComplaintList();
+      }
+    }
+    
+    // Update dashboard
+    function updateDashboard() {
+      const total = complaints.length;
+      const pending = complaints.filter(c => c.status === 'Pending').length;
+      const resolved = complaints.filter(c => c.status === 'Resolved').length;
+      
+      document.getElementById('total-count').textContent = total;
+      document.getElementById('pending-count').textContent = pending;
+      document.getElementById('resolved-count').textContent = resolved;
+    }
+    
+    // Show complaints list
+    function showComplaintList() {
+      const listContainer = document.getElementById('complaints-list');
+      
+      if (complaints.length === 0) {
+        listContainer.innerHTML = '<p style="text-align: center; color: #666;">No issues reported yet.</p>';
+      } else {
+        listContainer.innerHTML = '';
+        complaints.forEach(complaint => {
+          const complaintDiv = document.createElement('div');
+          complaintDiv.className = 'complaint';
+          complaintDiv.innerHTML = `
+            <h3>${complaint.type} - ${complaint.status}</h3>
+            <p><strong>Name:</strong> ${complaint.name}</p>
+            <p><strong>Email:</strong> ${complaint.email}</p>
+            <p><strong>Location:</strong> ${complaint.location}</p>
+            <p><strong>Description:</strong> ${complaint.description}</p>
+            <p><strong>Status:</strong> ${complaint.status}</p>
+            <p><strong>Reported:</strong> ${complaint.created}</p>
+          `;
+          listContainer.appendChild(complaintDiv);
+        });
+      }
+    }
+    
+    // Show message
+    function showMessage(text, type = 'info') {
+      const messageArea = document.getElementById('message-area');
+      const messageDiv = document.createElement('div');
+      messageDiv.className = 'message ' + type;
+      messageDiv.textContent = text;
+      messageArea.appendChild(messageDiv);
+      
+      // Remove message after 3 seconds
+      setTimeout(() => {
+        messageDiv.remove();
+      }, 3000);
+    }
+    
+    // Handle form submission
+    document.getElementById('complaint-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      
+      try {
+        // Get form values
+        const name = document.getElementById('name').value;
+        const email = document.getElementById('email').value;
+        const type = document.getElementById('type').value;
+        const location = document.getElementById('location').value;
+        const description = document.getElementById('description').value;
+        
+        // Validate
+        if (!name || !email || !type || !location || !description) {
+          showMessage('Please fill in all required fields', 'error');
+          return;
+        }
+        
+        // Create complaint
+        const complaint = {
+          id: Date.now(),
+          name: name,
+          email: email,
+          type: type,
+          location: location,
+          description: description,
+          status: 'Pending',
+          created: new Date().toLocaleString()
+        };
+        
+        // Add to array
+        complaints.push(complaint);
+        
+        // Save to localStorage
+        saveComplaints();
+        
+        // Show success message
+        showMessage('Issue reported successfully! ID: ' + complaint.id, 'success');
+        
+        // Reset form
+        document.getElementById('complaint-form').reset();
+        
+        // Update dashboard
+        updateDashboard();
+        
+        console.log('✅ Complaint added:', complaint);
+        
+      } catch (error) {
+        console.error('❌ Error submitting complaint:', error);
+        showMessage('Error submitting complaint: ' + error.message, 'error');
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Fixed Admin Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="js/app-safe.js"></script>
+  <style>
+    .debug-info {
+      background: #f8f9fa;
+      border: 1px solid #dee2e6;
+      border-radius: 4px;
+      padding: 10px;
+      margin: 10px 0;
+      font-family: monospace;
+      font-size: 12px;
+    }
+    .complaint-card {
+      background: white;
+      border: 1px solid #e1e5e9;
+      border-radius: 8px;
+      padding: 20px;
+      margin: 10px 0;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .complaint-header {
+      border-bottom: 1px solid #eee;
+      padding-bottom: 10px;
+      margin-bottom: 15px;
+    }
+    .complaint-title {
+      font-size: 1.2em;
+      font-weight: bold;
+      color: #333;
+    }
+    .complaint-meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      margin: 10px 0;
+    }
+    .meta-item {
+      background: #f8f9fa;
+      padding: 8px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+    }
+    .btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background 0.3s ease;
+    }
+    .btn-progress {
+      background: #ffc107;
+      color: #000;
+    }
+    .btn-resolved {
+      background: #28a745;
+      color: white;
+    }
+    .btn-deactivate {
+      background: #dc3545;
+      color: white;
+    }
+    .btn:hover {
+      opacity: 0.8;
+    }
+  </style>
+</head>
+<body>
+  <div id="header">
+    <h1>🛠️ Admin Dashboard</h1>
+    <div style="display: flex; align-items: center; gap: 15px;">
+      <div id="userInfo" style="display: none;">
+        <span id="userEmail"></span>
+        <button onclick="logout()" style="margin-left: 10px;">Logout</button>
+      </div>
+      <button onclick="refreshData()" style="padding: 8px 16px; background: #28a745; color: white; border: none; border-radius: 6px; cursor: pointer;">
+        🔄 Refresh Data
+      </button>
+      <button onclick="clearAllData()" style="padding: 8px 16px; background: #dc3545; color: white; border: none; border-radius: 6px; cursor: pointer;">
+        🗑️ Clear All Data
+      </button>
+    </div>
+  </div>
+
+  <div id="mainContent" style="display: none;">
+    <div class="stats-bar">
+      <div class="stat-card">
+        <h3>Total Complaints</h3>
+        <span id="totalCount">0</span>
+      </div>
+      <div class="stat-card">
+        <h3>Pending</h3>
+        <span id="pendingCount" style="color: #FF6B6B;">0</span>
+      </div>
+      <div class="stat-card">
+        <h3>In Progress</h3>
+        <span id="progressCount" style="color: #FFD93D;">0</span>
+      </div>
+      <div class="stat-card">
+        <h3>Resolved</h3>
+        <span id="resolvedCount" style="color: #4CAF50;">0</span>
+      </div>
+    </div>
+    
+    <h3>📋 All Complaints</h3>
+    <div id="adminIssues"></div>
+    
+    <div class="debug-info" id="debugInfo">
+      <strong>🔧 Debug Info:</strong><br>
+      Page loaded: <span id="pageLoadTime">--</span><br>
+      Complaints loaded: <span id="complaintsLoaded">--</span><br>
+      Last render: <span id="lastRender">--</span>
+    </div>
+  </div>
+
+  <div id="loginPrompt" style="display: none; text-align: center; margin: 50px;">
+    <h2>Please login as officer to access admin dashboard</h2>
+    <a href="login-safe.html">🔐 Go to Login</a>
+  </div>
+
+  <script>
+    let currentUser = null;
+    let renderCount = 0;
+    const MAX_RENDERS = 10; // Prevent infinite loops
+
+    // Initialize debug info
+    document.getElementById('pageLoadTime').textContent = new Date().toLocaleTimeString();
+
+    function checkLogin() {
+      try {
+        const savedUser = localStorage.getItem('civicUser');
+        if (savedUser) {
+          currentUser = JSON.parse(savedUser);
+          if (currentUser.role === 'officer') {
+            document.getElementById('header').style.display = 'block';
+            document.getElementById('userInfo').style.display = 'block';
+            document.getElementById('userEmail').textContent = `🛠️ ${currentUser.email}`;
+            document.getElementById('mainContent').style.display = 'block';
+            document.getElementById('loginPrompt').style.display = 'none';
+            
+            // Load data and render admin dashboard
+            if (typeof window.initializeApp === 'function') {
+              window.initializeApp();
+            }
+            // Force reload complaints from localStorage
+            if (typeof window.loadComplaints === 'function') {
+              window.loadComplaints();
+              // Render immediately after loading data
+              renderAdmin();
+            }
+          } else {
+            // Citizen trying to access admin page
+            window.location.href = 'index.html';
+          }
+        } else {
+          document.getElementById('header').style.display = 'block';
+          document.getElementById('userInfo').style.display = 'none';
+          document.getElementById('mainContent').style.display = 'none';
+          document.getElementById('loginPrompt').style.display = 'block';
+        }
+      } catch (error) {
+        console.error('❌ Error in checkLogin:', error);
+        document.getElementById('debugInfo').innerHTML += '<br><strong style="color: red;">❌ Login check error: ' + error.message + '</strong>';
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('civicUser');
+      window.location.href = 'login-safe.html';
+    }
+
+    function renderAdmin() {
+      try {
+        // Prevent infinite loops
+        renderCount++;
+        if (renderCount > MAX_RENDERS) {
+          console.error('❌ Too many renders, stopping to prevent infinite loop');
+          document.getElementById('debugInfo').innerHTML += '<br><strong style="color: red;">❌ Stopped due to too many renders</strong>';
+          return;
+        }
+
+        console.log('🔍 Render #' + renderCount + ' - Starting render');
+        document.getElementById('lastRender').textContent = new Date().toLocaleTimeString();
+        
+        const adminDiv = document.getElementById("adminIssues");
+        adminDiv.innerHTML = "";
+        
+        // Update statistics
+        updateStats();
+
+        // Use global complaints array from app.js
+        const allIssues = window.complaints || [];
+        
+        console.log('🔍 Debug - window.complaints:', window.complaints);
+        console.log('🔍 Debug - complaints count:', allIssues.length);
+        
+        document.getElementById('complaintsLoaded').textContent = allIssues.length;
+        
+        if (allIssues.length === 0) {
+          adminDiv.innerHTML = `
+            <div class="complaint-card">
+              <h3>📋 No Complaints Found</h3>
+              <p>No complaints have been registered yet.</p>
+            </div>
+          `;
+          return;
+        }
+        
+        console.log('🔍 Debug - Starting to render', allIssues.length, 'complaints');
+        
+        // Limit rendering to prevent browser freeze
+        const maxComplaints = 20;
+        const issuesToRender = allIssues.slice(-maxComplaints);
+        
+        issuesToRender.forEach((issue, index) => {
+          console.log('🔍 Debug - Rendering complaint', index, ':', issue);
+          
+          // Create simple HTML structure
+          const complaintDiv = document.createElement('div');
+          complaintDiv.className = 'complaint-card';
+          
+          complaintDiv.innerHTML = `
+            <div class="complaint-header">
+              <div class="complaint-title">📝 Complaint #${issue.id} - ${issue.type}</div>
+            </div>
+            
+            <div class="complaint-meta">
+              <div class="meta-item"><strong>ID:</strong> ${issue.id}</div>
+              <div class="meta-item"><strong>Status:</strong> ${issue.status}</div>
+              <div class="meta-item"><strong>Created:</strong> ${issue.created_at ? new Date(issue.created_at).toLocaleDateString() : 'N/A'}</div>
+              <div class="meta-item"><strong>Location:</strong> ${issue.location}</div>
+            </div>
+            
+            <div style="margin: 10px 0;">
+              <strong>Description:</strong> ${issue.description}
+            </div>
+            
+            <div class="action-buttons">
+              <button class="btn btn-progress" onclick="updateStatus(${issue.id}, 'In Progress')">🔄 In Progress</button>
+              <button class="btn btn-resolved" onclick="updateStatus(${issue.id}, 'Resolved')">✅ Resolved</button>
+              <button class="btn btn-deactivate" onclick="toggleStatus(${issue.id})">🗑️ Deactivate</button>
+            </div>
+          `;
+          
+          adminDiv.appendChild(complaintDiv);
+        });
+        
+        console.log('🔍 Debug - Finished rendering. Rendered', issuesToRender.length, 'of', allIssues.length, 'complaints');
+        
+      } catch (error) {
+        console.error('❌ Error in renderAdmin:', error);
+        document.getElementById('debugInfo').innerHTML += '<br><strong style="color: red;">❌ Render error: ' + error.message + '</strong>';
+      }
+    }
+
+    function updateStats() {
+      try {
+        // Simple stats calculation to prevent infinite loops
+        const allIssues = window.complaints || [];
+        const stats = {
+          total: allIssues.length,
+          pending: allIssues.filter(c => c.status === 'Pending').length,
+          inProgress: allIssues.filter(c => c.status === 'In Progress').length,
+          resolved: allIssues.filter(c => c.status === 'Resolved').length
+        };
+        
+        document.getElementById("totalCount").textContent = stats.total;
+        document.getElementById("pendingCount").textContent = stats.pending;
+        document.getElementById("progressCount").textContent = stats.inProgress;
+        document.getElementById("resolvedCount").textContent = stats.resolved;
+        
+      } catch (error) {
+        console.error('❌ Error in updateStats:', error);
+        document.getElementById('debugInfo').innerHTML += '<br><strong style="color: red;">❌ Stats error: ' + error.message + '</strong>';
+      }
+    }
+
+    function updateStatus(id, status) {
+      try {
+        const success = window.updateComplaintStatus(id, status, currentUser.email);
+        
+        if (success) {
+          console.log('✅ Status updated successfully');
+          // Re-render after a short delay to prevent rapid calls
+          setTimeout(() => {
+            renderCount = 0; // Reset render counter
+            renderAdmin();
+          }, 100);
+        } else {
+          console.error('❌ Failed to update status');
+        }
+      } catch (error) {
+        console.error('❌ Error in updateStatus:', error);
+        document.getElementById('debugInfo').innerHTML += '<br><strong style="color: red;">❌ Update status error: ' + error.message + '</strong>';
+      }
+    }
+
+    function toggleStatus(id) {
+      try {
+        const complaint = window.complaints.find(i => i.id === id);
+        if (complaint) {
+          const newStatus = complaint.status === "Inactive" ? "Pending" : "Inactive";
+          
+          if (confirm(`⚠️ This will ${newStatus === "Inactive" ? "deactivate" : "activate"} this complaint. Continue?`)) {
+            updateStatus(id, newStatus);
+          }
+        }
+      } catch (error) {
+        console.error('❌ Error in toggleStatus:', error);
+        document.getElementById('debugInfo').innerHTML += '<br><strong style="color: red;">❌ Toggle status error: ' + error.message + '</strong>';
+      }
+    }
+
+    function refreshData() {
+      try {
+        console.log('🔄 Refreshing data...');
+        renderCount = 0; // Reset render counter
+        
+        // Force reload from localStorage
+        if (typeof window.loadComplaints === 'function') {
+          window.loadComplaints();
+        }
+        
+        // Re-render admin dashboard immediately
+        renderAdmin();
+      } catch (error) {
+        console.error('❌ Error in refreshData:', error);
+        document.getElementById('debugInfo').innerHTML += '<br><strong style="color: red;">❌ Refresh error: ' + error.message + '</strong>';
+      }
+    }
+
+    function clearAllData() {
+      try {
+        if (confirm("⚠️ This will permanently delete ALL data. Are you absolutely sure?")) {
+          if (confirm("🚨 FINAL WARNING: This will completely reset the system. Click OK to proceed.")) {
+            // Clear all data
+            window.clearAllData();
+            
+            // Show success message
+            alert("🗑️ All data cleared successfully!");
+            
+            // Reset render counter
+            renderCount = 0;
+            
+            // Re-render
+            renderAdmin();
+          }
+        }
+      } catch (error) {
+        console.error('❌ Error in clearAllData:', error);
+        document.getElementById('debugInfo').innerHTML += '<br><strong style="color: red;">❌ Clear data error: ' + error.message + '</strong>';
+      }
+    }
+
+    // Check login status when page loads
+    window.onload = function() {
+      console.log('🔧 Fixed admin page loading...');
+      renderCount = 0; // Initialize render counter
+      checkLogin();
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Basic Test</title>
+  <script src="simple-data-test.js"></script>
+</head>
+<body>
+  <div style="max-width: 600px; margin: 50px auto; padding: 20px; font-family: Arial, sans-serif;">
+    <h2>🧪 Basic Data Test</h2>
+    
+    <div style="margin-bottom: 20px;">
+      <button onclick="runTest()" style="background: #4CAF50; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer;">
+        Run Basic Test
+      </button>
+      <button onclick="clearTest()" style="background: #f44336; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin-left: 10px;">
+        Clear Data
+      </button>
+    </div>
+    
+    <div id="output" style="background: #f8f9fa; padding: 15px; border-radius: 5px; min-height: 100px; white-space: pre-wrap; font-family: monospace;"></div>
+  </div>
+
+  <script>
+    function runTest() {
+      console.log("🚀 Starting basic test...");
+      let output = [];
+      
+      output.push("=== BASIC DATA TEST ===\n");
+      
+      // Test 1: Load existing data
+      output.push("1. Loading existing data...");
+      const loaded = testLoad();
+      output.push(`   Found ${loaded.length} complaints\n`);
+      
+      // Test 2: Add new complaint
+      output.push("2. Adding new complaint...");
+      const id = testAdd();
+      if (id) {
+        output.push(`   ✅ Success! ID: ${id}`);
+      } else {
+        output.push(`   ❌ Failed!`);
+      }
+      output.push("");
+      
+      // Test 3: Load again to verify
+      output.push("3. Loading again to verify...");
+      const reloaded = testLoad();
+      output.push(`   Found ${reloaded.length} complaints`);
+      
+      if (reloaded.length > 0) {
+        const last = reloaded[reloaded.length - 1];
+        output.push(`   Last complaint: ${last.type} at ${last.location}`);
+      }
+      output.push("");
+      
+      // Test 4: Check localStorage directly
+      output.push("4. Checking localStorage directly...");
+      try {
+        const raw = localStorage.getItem('civicComplaints');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          output.push(`   Raw data length: ${parsed.length}`);
+          output.push(`   Sample data: ${JSON.stringify(parsed[0], null, 2)}`);
+        } else {
+          output.push("   No data in localStorage");
+        }
+      } catch (error) {
+        output.push(`   Error: ${error.message}`);
+      }
+      
+      output.push("\n=== TEST COMPLETE ===");
+      output.push("Check browser console for more details.");
+      
+      document.getElementById('output').textContent = output.join('\n');
+    }
+    
+    function clearTest() {
+      localStorage.removeItem('civicComplaints');
+      window.complaints = [];
+      document.getElementById('output').textContent = "Data cleared!\n\nClick 'Run Basic Test' to start fresh.";
+      console.log("🗑️ Test data cleared");
+    }
+    
+    // Auto-run on load
+    window.onload = function() {
+      console.log("📄 Page loaded, running initial test...");
+      runTest();
+    };
+  </script>
+</body>
+</html>

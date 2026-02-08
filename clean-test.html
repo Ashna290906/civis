@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Clean Test</title>
+  <script src="data-clean.js"></script>
+</head>
+<body>
+  <div style="max-width: 600px; margin: 50px auto; padding: 20px; font-family: Arial, sans-serif;">
+    <h2>🧪 Clean Data Test</h2>
+    
+    <form id="testForm" style="margin-bottom: 20px;">
+      <div style="margin-bottom: 10px;">
+        <label>Type: <input type="text" name="type" required style="width: 100%; padding: 5px;"></label>
+      </div>
+      <div style="margin-bottom: 10px;">
+        <label>Location: <input type="text" name="location" required style="width: 100%; padding: 5px;"></label>
+      </div>
+      <div style="margin-bottom: 10px;">
+        <label>Description: <input type="text" name="description" required style="width: 100%; padding: 5px;"></label>
+      </div>
+      <div style="margin-bottom: 10px;">
+        <label>Name: <input type="text" name="name" required style="width: 100%; padding: 5px;"></label>
+      </div>
+      <div style="margin-bottom: 10px;">
+        <label>Email: <input type="email" name="email" required style="width: 100%; padding: 5px;"></label>
+      </div>
+      <button type="submit" style="background: #4CAF50; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer;">
+        Submit Complaint
+      </button>
+    </form>
+    
+    <button onclick="showData()" style="background: #2196F3; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer;">
+      Show All Data
+    </button>
+    
+    <button onclick="clearData()" style="background: #f44336; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin-left: 10px;">
+      Clear Data
+    </button>
+    
+    <div id="output" style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin-top: 20px; min-height: 100px; white-space: pre-wrap; font-family: monospace;"></div>
+  </div>
+
+  <script>
+    document.getElementById('testForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        console.log('Form submitted');
+        
+        var formData = new FormData(e.target);
+        var complaint = {
+            type: formData.get('type'),
+            location: formData.get('location'),
+            description: formData.get('description'),
+            citizenInfo: {
+                name: formData.get('name'),
+                email: formData.get('email')
+            }
+        };
+        
+        console.log('Complaint data:', complaint);
+        
+        var result = addComplaint(complaint);
+        
+        if (result) {
+            alert('SUCCESS! Complaint ID: ' + result);
+            e.target.reset();
+            showData();
+        } else {
+            alert('FAILED to add complaint');
+        }
+    });
+    
+    function showData() {
+        var allData = getAllComplaints();
+        var output = document.getElementById('output');
+        
+        if (allData.length === 0) {
+            output.textContent = 'No complaints found';
+        } else {
+            output.textContent = 'Total complaints: ' + allData.length + '\n\n' + 
+                               JSON.stringify(allData, null, 2);
+        }
+    }
+    
+    function clearData() {
+        localStorage.removeItem('civicComplaints');
+        window.complaints = [];
+        loadData();
+        showData();
+        alert('Data cleared');
+    }
+    
+    // Show data on load
+    window.onload = function() {
+        console.log('Page loaded');
+        showData();
+    };
+  </script>
+</body>
+</html>

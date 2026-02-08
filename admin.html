@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="js/app.js"></script>
+</head>
+<body>
+
+<div id="header">
+  <h1>🛠️ Admin Dashboard</h1>
+  <div id="userInfo" style="display: none;">
+    <span id="userEmail"></span>
+    <button onclick="logout()" style="margin-left: 10px;">Logout</button>
+  </div>
+</div>
+
+<div id="mainContent" style="display: none;">
+  <div class="stats-bar">
+    <div class="stat-card">
+      <h3>Total Complaints</h3>
+      <span id="totalCount">0</span>
+    </div>
+    <div class="stat-card">
+      <h3>Pending</h3>
+      <span id="pendingCount" style="color: #FF6B6B;">0</span>
+    </div>
+    <div class="stat-card">
+      <h3>In Progress</h3>
+      <span id="progressCount" style="color: #FFD93D;">0</span>
+    </div>
+    <div class="stat-card">
+      <h3>Resolved</h3>
+      <span id="resolvedCount" style="color: #4CAF50;">0</span>
+    </div>
+  </div>
+  
+  <h3>📋 All Complaints</h3>
+  <div id="adminIssues"></div>
+</div>
+
+<div id="loginPrompt" style="display: none; text-align: center; margin: 50px;">
+  <h2>Please login as officer to access admin dashboard</h2>
+  <a href="login.html">🔐 Go to Login</a>
+</div>
+
+<script>
+let currentUser = null;
+
+function checkLogin() {
+  const savedUser = localStorage.getItem('civicUser');
+  if (savedUser) {
+    currentUser = JSON.parse(savedUser);
+    if (currentUser.role === 'officer') {
+      document.getElementById('header').style.display = 'block';
+      document.getElementById('userInfo').style.display = 'block';
+      document.getElementById('userEmail').textContent = '🛠️ ' + currentUser.email;
+      document.getElementById('mainContent').style.display = 'block';
+      document.getElementById('loginPrompt').style.display = 'none';
+      
+      if (typeof window.loadComplaints === 'function') {
+        window.loadComplaints();
+        renderAdmin();
+      }
+    } else {
+      window.location.href = 'index.html';
+    }
+  } else {
+    document.getElementById('header').style.display = 'block';
+    document.getElementById('userInfo').style.display = 'none';
+    document.getElementById('mainContent').style.display = 'none';
+    document.getElementById('loginPrompt').style.display = 'block';
+  }
+}
+
+function logout() {
+  localStorage.removeItem('civicUser');
+  window.location.href = 'login.html';
+}
+
+function renderAdmin() {
+  const adminDiv = document.getElementById('adminIssues');
+  adminDiv.innerHTML = '';
+  
+  updateStats();
+  
+  const allIssues = window.complaints || [];
+  
+  if (allIssues.length === 0) {
+    adminDiv.innerHTML = '<p style="text-align: center; color: #666;">No complaints found.</p>';
+    return;
+  }
+  
+  allIssues.forEach(issue => {
+    const complaintHTML = 
+      '<div class="card">' +
+        '<h3>📝 ' + issue.type + ' - ' + issue.status + '</h3>' +
+        '<p><strong>ID:</strong> ' + issue.id + '</p>' +
+        '<p><strong>Location:</strong> ' + issue.location + '</p>' +
+        '<p><strong>Description:</strong> ' + issue.description + '</p>' +
+        '<p><strong>Reported by:</strong> ' + (issue.citizenInfo ? issue.citizenInfo.name : 'Anonymous') + '</p>' +
+        '<p><strong>Status:</strong> <span style="background: #007bff; color: white; padding: 4px 8px; border-radius: 4px;">' + issue.status + '</span></p>' +
+        '<p><strong>Created:</strong> ' + (issue.created_at ? new Date(issue.created_at).toLocaleString() : 'N/A') + '</p>' +
+        '<div style="margin-top: 15px;">' +
+          '<button onclick="updateStatus(' + issue.id + ', \'In Progress\')" style="padding: 8px 16px; margin-right: 10px; background: #ffc107; border: none; border-radius: 4px; cursor: pointer;">🔄 In Progress</button>' +
+          '<button onclick="updateStatus(' + issue.id + ', \'Resolved\')" style="padding: 8px 16px; margin-right: 10px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer;">✅ Resolved</button>' +
+        '</div>' +
+      '</div>';
+    
+    adminDiv.innerHTML += complaintHTML;
+  });
+}
+
+function updateStats() {
+  const stats = {
+    total: window.complaints ? window.complaints.length : 0,
+    pending: window.complaints ? window.complaints.filter(c => c.status === 'Pending').length : 0,
+    inProgress: window.complaints ? window.complaints.filter(c => c.status === 'In Progress').length : 0,
+    resolved: window.complaints ? window.complaints.filter(c => c.status === 'Resolved').length : 0
+  };
+  
+  document.getElementById('totalCount').textContent = stats.total;
+  document.getElementById('pendingCount').textContent = stats.pending;
+  document.getElementById('progressCount').textContent = stats.inProgress;
+  document.getElementById('resolvedCount').textContent = stats.resolved;
+}
+
+function updateStatus(id, status) {
+  if (typeof window.updateComplaintStatus === 'function') {
+    const success = window.updateComplaintStatus(id, status, currentUser.email);
+    if (success) {
+      renderAdmin();
+    } else {
+      alert('❌ Error: Failed to update status. Please try again.');
+    }
+  } else {
+    alert('❌ Error: updateComplaintStatus function not available. Please refresh the page.');
+  }
+}
+
+// Check login status when page loads
+window.onload = checkLogin;
+</script>
+</body>
+</html>

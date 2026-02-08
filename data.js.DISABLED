@@ -1,0 +1,355 @@
+// Load database implementation
+// Note: Uses IndexedDB for persistent storage across all browser modes
+
+// Initialize database connection
+let issues = [];
+let dbInitialized = false;
+
+// Initialize database on load
+async function initializeDatabase() {
+  try {
+    if (!dbInitialized) {
+      console.log(' Initializing database...');
+      await civicDB.init();
+      dbInitialized = true;
+      console.log(' Database initialized successfully');
+      
+      // Load data after initialization
+      await loadComplaintsFromBlockchain();
+    }
+  } catch (error) {
+    console.error(' Failed to initialize database:', error);
+    // Fallback to localStorage if IndexedDB fails
+    dbInitialized = false;
+    await loadComplaintsFromBlockchain();
+  }
+}
+
+// Database wrapper functions for compatibility
+async function loadComplaintsFromBlockchain() {
+  try {
+    console.log(' Loading complaints from database...');
+    
+    if (dbInitialized) {
+      // Load from IndexedDB
+      issues = await civicDB.getAllComplaints();
+      console.log(' Database data loaded successfully:', issues.length, 'complaints');
+    } else {
+      // Fallback to localStorage
+      const savedData = localStorage.getItem('civicBlockchain');
+      if (savedData) {
+        const blockchainData = JSON.parse(savedData);
+        issues = blockchainData.complaints || [];
+        console.log(' Fallback localStorage data loaded');
+      } else {
+        issues = [];
+        console.log(' No existing data found - starting fresh');
+      }
+    }
+    return issues;
+  } catch (error) {
+    console.error(' Error loading data:', error);
+    issues = [];
+    return [];
+  }
+}
+
+async function saveComplaintsToBlockchain() {
+  try {
+    await initializeDatabase();
+    
+    if (dbInitialized) {
+      // Save to IndexedDB (data is already there, just ensure sync)
+      console.log('✅ Data saved to database');
+      return true;
+    } else {
+      // Fallback to localStorage
+      const blockchainData = {
+        complaints: issues,
+        lastUpdated: new Date().toISOString(),
+        version: '1.0'
+      };
+      localStorage.setItem('civicBlockchain', JSON.stringify(blockchainData));
+      console.log('✅ Data saved to fallback localStorage');
+      return true;
+    }
+  } catch (error) {
+    console.error('❌ Error saving data:', error);
+    return false;
+  }
+}
+
+async function addComplaintToBlockchain(complaint) {
+  console.log("� Adding complaint to database:", complaint);
+  
+  try {
+    await initializeDatabase();
+    
+    // Add database metadata
+    const complaintWithMetadata = {
+      ...complaint,
+      id: Date.now() + Math.random(), // Ensure unique ID
+      blockchainId: `BC_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      transactions: [],
+      verificationStatus: 'pending',
+      verifiedBy: null,
+      verifiedAt: null,
+      reportedDate: new Date().toISOString()
+    };
+    
+    if (dbInitialized) {
+      // Add to IndexedDB
+      const result = await civicDB.addComplaint(complaintWithMetadata);
+      console.log('✅ Complaint added to database with ID:', result);
+      
+      // Refresh local array
+      issues = await civicDB.getAllComplaints();
+      return result;
+    } else {
+      // Fallback to localStorage
+      issues.push(complaintWithMetadata);
+      await saveComplaintsToBlockchain();
+      console.log('✅ Complaint added to fallback storage');
+      return complaintWithMetadata.id;
+    }
+  } catch (error) {
+    console.error('❌ Error adding complaint:', error);
+    return null;
+  }
+}
+
+async function updateComplaintOnBlockchain(complaintId, newStatus, updatedBy) {
+  try {
+    await initializeDatabase();
+    
+    if (dbInitialized) {
+      // Update in IndexedDB
+      const complaints = await civicDB.getAllComplaints();
+      const complaint = complaints.find(c => c.id === complaintId);
+      
+      if (complaint) {
+        const oldStatus = complaint.status;
+        complaint.status = newStatus;
+        complaint.lastModified = new Date().toISOString();
+        
+        // Add transaction record
+        if (!complaint.transactions) {
+          complaint.transactions = [];
+        }
+        
+        complaint.transactions.push({
+          type: 'STATUS_UPDATE',
+          oldStatus: oldStatus,
+          newStatus: newStatus,
+          updatedBy: updatedBy,
+          timestamp: new Date().toISOString(),
+          transactionHash: generateTransactionHash(complaintId, newStatus, updatedBy)
+        });
+        
+        await civicDB.updateComplaint(complaint);
+        issues = await civicDB.getAllComplaints();
+        console.log('✅ Complaint updated in database');
+        return true;
+      }
+    } else {
+      // Fallback to localStorage
+      const complaint = issues.find(c => c.id === complaintId);
+      if (complaint) {
+        const oldStatus = complaint.status;
+        complaint.status = newStatus;
+        
+        // Add transaction record
+        complaint.transactions.push({
+          type: 'STATUS_UPDATE',
+          oldStatus: oldStatus,
+          newStatus: newStatus,
+          updatedBy: updatedBy,
+          timestamp: new Date().toISOString(),
+          transactionHash: generateTransactionHash(complaintId, newStatus, updatedBy)
+        });
+        
+        complaint.lastModified = new Date().toISOString();
+        await saveComplaintsToBlockchain();
+        console.log('✅ Complaint updated in fallback storage');
+        return true;
+      }
+    }
+    return false;
+  } catch (error) {
+    console.error('❌ Error updating complaint:', error);
+    return false;
+  }
+}
+
+async function verifyComplaintOnBlockchain(complaintId, isVerified, verifiedBy) {
+  try {
+    await initializeDatabase();
+    
+    if (dbInitialized) {
+      // Update in IndexedDB
+      const complaints = await civicDB.getAllComplaints();
+      const complaint = complaints.find(c => c.id === complaintId);
+      
+      if (complaint) {
+        complaint.verified = true;
+        complaint.verificationStatus = isVerified ? 'verified_true' : 'verified_false';
+        complaint.verifiedBy = verifiedBy;
+        complaint.verifiedAt = new Date().toISOString();
+        
+        // Add verification transaction
+        if (!complaint.transactions) {
+          complaint.transactions = [];
+        }
+        
+        complaint.transactions.push({
+          type: 'VERIFICATION',
+          verified: isVerified,
+          verifiedBy: verifiedBy,
+          timestamp: complaint.verifiedAt,
+          transactionHash: generateVerificationHash(complaintId, isVerified, verifiedBy)
+        });
+        
+        await civicDB.updateComplaint(complaint);
+        issues = await civicDB.getAllComplaints();
+        console.log('✅ Complaint verified in database');
+        return true;
+      }
+    } else {
+      // Fallback to localStorage
+      const complaint = issues.find(c => c.id === complaintId);
+      if (complaint) {
+        complaint.verified = true;
+        complaint.verificationStatus = isVerified ? 'verified_true' : 'verified_false';
+        complaint.verifiedBy = verifiedBy;
+        complaint.verifiedAt = new Date().toISOString();
+        
+        // Add verification transaction
+        complaint.transactions.push({
+          type: 'VERIFICATION',
+          verified: isVerified,
+          verifiedBy: verifiedBy,
+          timestamp: complaint.verifiedAt,
+          transactionHash: generateVerificationHash(complaintId, isVerified, verifiedBy)
+        });
+        
+        await saveComplaintsToBlockchain();
+        console.log('✅ Complaint verified in fallback storage');
+        return true;
+      }
+    }
+    return false;
+  } catch (error) {
+    console.error('❌ Error verifying complaint:', error);
+    return false;
+  }
+}
+
+function generateBlockchainId() {
+  return 'BC' + Date.now() + Math.random().toString(36).substr(2, 9).toUpperCase();
+}
+
+function generateBlockHash(data) {
+  // Simulate block hash generation
+  const dataString = JSON.stringify(data) + Date.now();
+  let hash = 0;
+  for (let i = 0; i < dataString.length; i++) {
+    const char = dataString.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash;
+  }
+  return '0x' + Math.abs(hash).toString(16).padStart(64, '0');
+}
+
+function generateTransactionHash(complaintId, status, updatedBy) {
+  const data = complaintId + status + updatedBy + Date.now();
+  let hash = 0;
+  for (let i = 0; i < data.length; i++) {
+    const char = data.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash;
+  }
+  return Math.abs(hash).toString(16).padStart(16, '0');
+}
+
+function generateVerificationHash(complaintId, isVerified, verifiedBy) {
+  const data = complaintId + (isVerified ? 'true' : 'false') + verifiedBy + Date.now();
+  let hash = 0;
+  for (let i = 0; i < data.length; i++) {
+    const char = data.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash;
+  }
+  return 'VER' + Math.abs(hash).toString(16).padStart(16, '0');
+}
+
+function getBlockchainStats() {
+  const total = issues.length;
+  const pending = issues.filter(i => i.status === "Pending").length;
+  const inProgress = issues.filter(i => i.status === "In Progress").length;
+  const resolved = issues.filter(i => i.status === "Resolved").length;
+  const verifiedTrue = issues.filter(i => i.verificationStatus === 'verified_true').length;
+  const verifiedFalse = issues.filter(i => i.verificationStatus === 'verified_false').length;
+  const pendingVerification = issues.filter(i => i.verificationStatus === 'pending').length;
+  
+  return {
+    total,
+    pending,
+    inProgress,
+    resolved,
+    verifiedTrue,
+    verifiedFalse,
+    pendingVerification,
+    blockchainValid: true, // In real implementation, this would validate the chain
+    lastBlockTime: issues.length > 0 ? Math.max(...issues.map(i => new Date(i.timestamp))) : null,
+    dataCleared: true // Flag indicating data was cleared
+  };
+}
+
+// Clear all data and initialize fresh blockchain
+async function clearAllData() {
+  try {
+    await initializeDatabase();
+    
+    if (dbInitialized) {
+      // Clear IndexedDB
+      await civicDB.clearAllComplaints();
+      await civicDB.clear('users');
+      await civicDB.clear('sessions');
+      console.log('🗑️ Database cleared successfully');
+    }
+    
+    // Clear localStorage
+    localStorage.removeItem('civicBlockchain');
+    localStorage.removeItem('civicUser');
+    localStorage.removeItem('civicUsers');
+    
+    // Clear issues array
+    issues = [];
+    
+    console.log('🗑️ All data cleared - system reset complete');
+    return true;
+  } catch (error) {
+    console.error('❌ Error clearing data:', error);
+    return false;
+  }
+}
+
+// Initialize database and load data on page load
+(async function() {
+  try {
+    await initializeDatabase();
+    console.log('🎯 Database system ready');
+  } catch (error) {
+    console.error('❌ Failed to initialize database system:', error);
+  }
+})();
+
+// Export functions for use in HTML files
+if (typeof window !== 'undefined') {
+  window.addComplaintToBlockchain = addComplaintToBlockchain;
+  window.updateComplaintOnBlockchain = updateComplaintOnBlockchain;
+  window.verifyComplaintOnBlockchain = verifyComplaintOnBlockchain;
+  window.getBlockchainStats = getBlockchainStats;
+  window.clearAllData = clearAllData;
+  window.loadComplaintsFromBlockchain = loadComplaintsFromBlockchain;
+}
